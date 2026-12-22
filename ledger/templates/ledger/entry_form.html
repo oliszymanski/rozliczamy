@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ title }} — Rozliczamy</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0c1017;
+      --surface: rgba(20, 26, 36, 0.88);
+      --input-bg: rgba(12, 16, 23, 0.72);
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --mint: #10b981;
+      --info-bg: rgba(59, 130, 246, 0.12);
+      --info-border: rgba(59, 130, 246, 0.35);
+      --info-text: #bfdbfe;
+      --danger-bg: rgba(239, 68, 68, 0.12);
+      --danger-border: rgba(239, 68, 68, 0.35);
+      --danger-text: #fca5a5;
+      --border: rgba(148, 163, 184, 0.16);
+      --glow: rgba(59, 130, 246, 0.18);
+    }
+
+    body.light-mode {
+      --bg: #f6f7f9;
+      --surface: rgba(255, 255, 255, 0.94);
+      --input-bg: #f8fafc;
+      --text: #0f172a;
+      --text-muted: #526071;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --mint: #059669;
+      --info-bg: #eff6ff;
+      --info-border: #bfdbfe;
+      --info-text: #1e40af;
+      --danger-bg: #fef2f2;
+      --danger-border: #fecaca;
+      --danger-text: #b91c1c;
+      --border: rgba(15, 23, 42, 0.10);
+      --glow: rgba(37, 99, 235, 0.10);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.5;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background:
+        radial-gradient(620px circle at 18% 12%, var(--glow), transparent 60%),
+        radial-gradient(480px circle at 82% 88%, rgba(16, 185, 129, 0.08), transparent 60%);
+    }
+
+    .topbar {
+      position: relative;
+      z-index: 10;
+      max-width: 1120px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 1.15rem 1.25rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-weight: 800;
+      font-size: 1.15rem;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      text-decoration: none;
+    }
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, var(--accent), var(--mint));
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 0.9rem;
+      font-weight: 800;
+    }
+
+    .topbar-right { display: flex; align-items: center; gap: 0.6rem; }
+
+    .back-link {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-decoration: none;
+      padding: 0.45rem 0.85rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      transition: color 0.15s ease, border-color 0.15s ease;
+    }
+    .back-link:hover { color: var(--text); border-color: var(--text-muted); }
+
+    .theme-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--surface);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      font-size: 1rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .theme-btn:hover { color: var(--text); border-color: var(--text-muted); }
+
+    .form-wrap {
+      position: relative;
+      z-index: 1;
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 1.5rem 1.25rem 3.5rem;
+    }
+
+    .form-card {
+      width: 100%;
+      max-width: 640px;
+      background: var(--surface);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 2rem 1.85rem;
+      box-shadow: 0 28px 60px -24px rgba(0, 0, 0, 0.45);
+    }
+
+    .form-head {
+      margin-bottom: 1.5rem;
+      padding-bottom: 1.1rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .form-head h1 {
+      font-size: 1.5rem;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+    }
+
+    .messages {
+      list-style: none;
+      margin-bottom: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .msg {
+      padding: 0.72rem 0.95rem;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      background: var(--info-bg);
+      border: 1px solid var(--info-border);
+      color: var(--info-text);
+    }
+    .msg.error {
+      background: var(--danger-bg);
+      border-color: var(--danger-border);
+      color: var(--danger-text);
+    }
+
+    .fields-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1rem;
+    }
+
+    .field { display: flex; flex-direction: column; }
+    .field label {
+      font-size: 0.84rem;
+      font-weight: 600;
+      margin-bottom: 0.38rem;
+      color: var(--text);
+    }
+    .field input[type="text"],
+    .field input[type="number"],
+    .field input[type="date"],
+    .field input[type="email"],
+    .field input[type="password"],
+    .field select,
+    .field textarea {
+      width: 100%;
+      padding: 0.7rem 0.9rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--input-bg);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.93rem;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .field input[type="file"] {
+      padding: 0.55rem 0.7rem;
+      border-radius: 10px;
+      border: 1px dashed var(--border);
+      background: var(--input-bg);
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 0.86rem;
+    }
+    .field input:focus,
+    .field select:focus,
+    .field textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--glow);
+    }
+    .field.checkbox-field {
+      flex-direction: row;
+      align-items: center;
+      gap: 0.65rem;
+      padding: 0.65rem 0.85rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--input-bg);
+    }
+    .field.checkbox-field label { margin-bottom: 0; cursor: pointer; }
+    .field.checkbox-field input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    .field-help {
+      margin-top: 0.3rem;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+    .field-error {
+      margin-top: 0.3rem;
+      font-size: 0.8rem;
+      color: var(--danger-text);
+      list-style: none;
+    }
+
+    .form-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.7rem;
+      margin-top: 1.75rem;
+      padding-top: 1.25rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      padding: 0.72rem 1.25rem;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .btn:hover { transform: translateY(-1px); }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 10px 24px -10px var(--glow);
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+
+    .btn-ceidg {
+      background: var(--input-bg);
+      color: var(--text);
+      border-color: var(--border);
+    }
+    .btn-ceidg:hover { border-color: var(--accent); color: var(--accent); }
+
+    .btn-cancel {
+      background: transparent;
+      color: var(--text-muted);
+      font-weight: 600;
+      padding-left: 0.5rem;
+      padding-right: 0.5rem;
+    }
+    .btn-cancel:hover { color: var(--text); }
+  </style>
+</head>
+<body>
+  <div class="ambient-bg"></div>
+
+  <header class="topbar">
+    <a href="{% url 'dashboard' %}" class="brand">
+      <span class="brand-mark">R</span>
+      Rozliczamy
+    </a>
+    <div class="topbar-right">
+      <a href="{% url 'dashboard' %}" class="back-link">← Wróć do panelu</a>
+      <button id="theme-toggle" class="theme-btn" type="button" title="Zmień motyw">☀</button>
+    </div>
+  </header>
+
+  <main class="form-wrap">
+    <div class="form-card">
+      <div class="form-head">
+        <h1>{{ title }}</h1>
+      </div>
+
+      {% if messages %}
+        <ul class="messages">
+          {% for message in messages %}
+            <li class="msg {% if 'error' in message.tags %}error{% endif %}">{{ message }}</li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+
+      {% if form.non_field_errors %}
+        <ul class="messages">
+          {% for error in form.non_field_errors %}
+            <li class="msg error">{{ error }}</li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+
+      <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div class="fields-grid">
+          {% for field in form %}
+            {% if field.field.widget.input_type == "checkbox" %}
+              <div class="field checkbox-field">
+                {{ field }}
+                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+              </div>
+            {% else %}
+              <div class="field">
+                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% if field.help_text %}
+                  <div class="field-help">{{ field.help_text }}</div>
+                {% endif %}
+                {% if field.errors %}
+                  <ul class="field-error">
+                    {% for error in field.errors %}<li>{{ error }}</li>{% endfor %}
+                  </ul>
+                {% endif %}
+              </div>
+            {% endif %}
+          {% endfor %}
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">Zapisz</button>
+          {% if show_ceidg %}
+            <button type="submit" name="fetch_ceidg" value="1" formnovalidate class="btn btn-ceidg">
+              Pobierz dane z CEIDG
+            </button>
+          {% endif %}
+          <a href="{% url 'dashboard' %}" class="btn btn-cancel">Anuluj</a>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <script>
+    const themeBtn = document.getElementById("theme-toggle");
+    function applyTheme(isLight) {
+      document.body.classList.toggle("light-mode", isLight);
+      themeBtn.textContent = isLight ? "☾" : "☀";
+      localStorage.setItem("rozliczamy-theme", isLight ? "light" : "dark");
+    }
+    applyTheme(localStorage.getItem("rozliczamy-theme") === "light");
+    themeBtn.addEventListener("click", () => {
+      applyTheme(!document.body.classList.contains("light-mode"));
+    });
+  </script>
+</body>
+</html>

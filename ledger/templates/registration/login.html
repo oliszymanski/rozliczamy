@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Logowanie — Rozliczamy</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0c1017;
+      --surface: rgba(20, 26, 36, 0.88);
+      --input-bg: rgba(12, 16, 23, 0.72);
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --mint: #10b981;
+      --danger-bg: rgba(239, 68, 68, 0.12);
+      --danger-border: rgba(239, 68, 68, 0.35);
+      --danger-text: #fca5a5;
+      --border: rgba(148, 163, 184, 0.16);
+      --glow: rgba(59, 130, 246, 0.18);
+    }
+
+    body.light-mode {
+      --bg: #f6f7f9;
+      --surface: rgba(255, 255, 255, 0.94);
+      --input-bg: #f8fafc;
+      --text: #0f172a;
+      --text-muted: #526071;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --mint: #059669;
+      --danger-bg: #fef2f2;
+      --danger-border: #fecaca;
+      --danger-text: #b91c1c;
+      --border: rgba(15, 23, 42, 0.10);
+      --glow: rgba(37, 99, 235, 0.10);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.5;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background:
+        radial-gradient(620px circle at 18% 12%, var(--glow), transparent 60%),
+        radial-gradient(480px circle at 82% 88%, rgba(16, 185, 129, 0.08), transparent 60%);
+    }
+
+    .topbar {
+      position: relative;
+      z-index: 10;
+      max-width: 1120px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 1.15rem 1.25rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-weight: 800;
+      font-size: 1.15rem;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      text-decoration: none;
+    }
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, var(--accent), var(--mint));
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 0.9rem;
+      font-weight: 800;
+    }
+
+    .theme-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--surface);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      font-size: 1rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .theme-btn:hover { color: var(--text); border-color: var(--text-muted); }
+
+    .auth-wrap {
+      position: relative;
+      z-index: 1;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1.25rem 3.5rem;
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 430px;
+      background: var(--surface);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 2rem 1.85rem;
+      box-shadow: 0 28px 60px -24px rgba(0, 0, 0, 0.45);
+    }
+
+    .auth-head { margin-bottom: 1.65rem; }
+    .auth-head h1 {
+      font-size: 1.55rem;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      margin-bottom: 0.35rem;
+    }
+    .auth-head p {
+      font-size: 0.92rem;
+      color: var(--text-muted);
+    }
+
+    .error-banner {
+      background: var(--danger-bg);
+      border: 1px solid var(--danger-border);
+      color: var(--danger-text);
+      padding: 0.7rem 0.9rem;
+      border-radius: 10px;
+      font-size: 0.86rem;
+      margin-bottom: 1.2rem;
+    }
+
+    .field { margin-bottom: 1.1rem; }
+    .field label {
+      display: block;
+      font-size: 0.84rem;
+      font-weight: 600;
+      margin-bottom: 0.4rem;
+      color: var(--text);
+    }
+    .field input {
+      width: 100%;
+      padding: 0.72rem 0.9rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--input-bg);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .field input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--glow);
+    }
+    .field-error {
+      margin-top: 0.35rem;
+      font-size: 0.8rem;
+      color: var(--danger-text);
+      list-style: none;
+    }
+
+    .btn-submit {
+      width: 100%;
+      margin-top: 0.4rem;
+      padding: 0.8rem 1.2rem;
+      border-radius: 10px;
+      border: 0;
+      background: var(--accent);
+      color: #fff;
+      font-family: inherit;
+      font-size: 0.96rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 0.15s ease, transform 0.15s ease;
+      box-shadow: 0 10px 24px -10px var(--glow);
+    }
+    .btn-submit:hover {
+      background: var(--accent-hover);
+      transform: translateY(-1px);
+    }
+
+    .auth-foot {
+      margin-top: 1.4rem;
+      padding-top: 1.2rem;
+      border-top: 1px solid var(--border);
+      text-align: center;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+    .auth-foot a {
+      color: var(--accent);
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .auth-foot a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="ambient-bg"></div>
+
+  <header class="topbar">
+    <a href="{% url 'landing' %}" class="brand">
+      <span class="brand-mark">R</span>
+      Rozliczamy
+    </a>
+    <button id="theme-toggle" class="theme-btn" type="button" title="Zmień motyw">☀</button>
+  </header>
+
+  <main class="auth-wrap">
+    <div class="auth-card">
+      <div class="auth-head">
+        <h1>Zaloguj się</h1>
+        <p>Wróć do swoich rozliczeń, faktur i dokumentów.</p>
+      </div>
+
+      {% if form.non_field_errors %}
+        <div class="error-banner">
+          {% for error in form.non_field_errors %}{{ error }}{% endfor %}
+        </div>
+      {% endif %}
+
+      <form method="post">
+        {% csrf_token %}
+        {% for field in form %}
+          <div class="field">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if field.errors %}
+              <ul class="field-error">
+                {% for error in field.errors %}<li>{{ error }}</li>{% endfor %}
+              </ul>
+            {% endif %}
+          </div>
+        {% endfor %}
+        <button type="submit" class="btn-submit">Wejdź do panelu →</button>
+      </form>
+
+      <div class="auth-foot">
+        Nie masz jeszcze konta? <a href="{% url 'register' %}">Załóż je za darmo</a>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const themeBtn = document.getElementById("theme-toggle");
+    function applyTheme(isLight) {
+      document.body.classList.toggle("light-mode", isLight);
+      themeBtn.textContent = isLight ? "☾" : "☀";
+      localStorage.setItem("rozliczamy-theme", isLight ? "light" : "dark");
+    }
+    applyTheme(localStorage.getItem("rozliczamy-theme") === "light");
+    themeBtn.addEventListener("click", () => {
+      applyTheme(!document.body.classList.contains("light-mode"));
+    });
+  </script>
+</body>
+</html>

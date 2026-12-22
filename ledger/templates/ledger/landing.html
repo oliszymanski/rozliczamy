@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rozliczamy — Prostsze rozliczenia Twojej firmy</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0c1017;
+      --surface: rgba(20, 26, 36, 0.85);
+      --surface-solid: #141a24;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --mint: #10b981;
+      --mint-soft: rgba(16, 185, 129, 0.12);
+      --border: rgba(148, 163, 184, 0.16);
+      --glow: rgba(59, 130, 246, 0.18);
+    }
+
+    body.light-mode {
+      --bg: #f6f7f9;
+      --surface: rgba(255, 255, 255, 0.92);
+      --surface-solid: #ffffff;
+      --text: #0f172a;
+      --text-muted: #526071;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --mint: #059669;
+      --mint-soft: rgba(5, 150, 105, 0.10);
+      --border: rgba(15, 23, 42, 0.10);
+      --glow: rgba(37, 99, 235, 0.10);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      overflow-x: hidden;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    /* Delikatny efekt świetlny w tle */
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background:
+        radial-gradient(650px circle at 15% 10%, var(--glow), transparent 60%),
+        radial-gradient(500px circle at 85% 25%, rgba(16, 185, 129, 0.08), transparent 60%);
+    }
+
+    .page { position: relative; z-index: 1; }
+    .container { max-width: 1120px; margin: 0 auto; padding: 0 1.25rem; }
+
+    /* Nawigacja */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      background: color-mix(in srgb, var(--bg) 82%, transparent);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      height: 72px;
+      gap: 1rem;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-weight: 800;
+      font-size: 1.2rem;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      text-decoration: none;
+    }
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, var(--accent), var(--mint));
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 0.9rem;
+      font-weight: 800;
+    }
+    .nav-actions { display: flex; align-items: center; gap: 0.65rem; }
+
+    /* Przyciski */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      padding: 0.58rem 1.15rem;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.92rem;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: transform 0.15s ease, background-color 0.2s ease, border-color 0.2s ease;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 10px 24px -10px var(--glow);
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-ghost {
+      background: transparent;
+      color: var(--text);
+      border-color: var(--border);
+    }
+    .btn-ghost:hover { border-color: var(--text-muted); }
+    .btn-lg { padding: 0.85rem 1.65rem; font-size: 1rem; border-radius: 12px; }
+
+    .theme-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: var(--surface);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      font-size: 1rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .theme-btn:hover { color: var(--text); border-color: var(--text-muted); }
+
+    /* Hero */
+    .hero { padding: 5.5rem 0 4.5rem; }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 3.5rem;
+      align-items: center;
+    }
+    @media (max-width: 900px) {
+      .hero { padding: 3.5rem 0 3rem; }
+      .hero-grid { grid-template-columns: 1fr; text-align: center; gap: 2.5rem; }
+      .hero-desc { margin-left: auto; margin-right: auto; }
+      .hero-cta, .hero-notes { justify-content: center; }
+    }
+    .eyebrow {
+      display: inline-block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--mint);
+      background: var(--mint-soft);
+      padding: 0.35rem 0.85rem;
+      border-radius: 999px;
+      margin-bottom: 1.4rem;
+    }
+    .hero h1 {
+      font-size: clamp(2.25rem, 4.4vw, 3.35rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.12;
+      margin-bottom: 1.2rem;
+    }
+    .hero-desc {
+      font-size: 1.1rem;
+      color: var(--text-muted);
+      max-width: 520px;
+      margin-bottom: 2rem;
+    }
+    .hero-cta { display: flex; gap: 0.85rem; flex-wrap: wrap; margin-bottom: 1.6rem; }
+    .hero-notes {
+      display: flex;
+      gap: 1.25rem;
+      flex-wrap: wrap;
+      font-size: 0.86rem;
+      color: var(--text-muted);
+    }
+
+    /* Karta podglądu w Hero — prosty ludzki język */
+    .preview-card {
+      background: var(--surface);
+      backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 1.6rem;
+      box-shadow: 0 28px 60px -24px rgba(0, 0, 0, 0.45);
+    }
+    .preview-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 1.25rem;
+    }
+    .preview-header span { font-size: 0.84rem; color: var(--text-muted); }
+    .preview-header strong { font-size: 1.05rem; }
+
+    .summary-box {
+      background: color-mix(in srgb, var(--bg) 55%, transparent);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.1rem 1.2rem;
+      margin-bottom: 1rem;
+    }
+    .summary-label { font-size: 0.82rem; color: var(--text-muted); margin-bottom: 0.25rem; }
+    .summary-value {
+      font-size: 2rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--mint);
+    }
+
+    .mini-list { display: flex; flex-direction: column; gap: 0.6rem; }
+    .mini-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.65rem 0.9rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      font-size: 0.9rem;
+    }
+    .mini-row span { color: var(--text-muted); }
+    .mini-row strong { font-weight: 700; }
+
+    .best-hint {
+      margin-top: 1rem;
+      padding: 0.7rem 0.95rem;
+      border-radius: 10px;
+      background: var(--mint-soft);
+      color: var(--mint);
+      font-size: 0.84rem;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    /* Sekcja korzyści */
+    .section { padding: 4.5rem 0; }
+    .section-head {
+      text-align: center;
+      max-width: 620px;
+      margin: 0 auto 3rem;
+    }
+    .section-head h2 {
+      font-size: clamp(1.7rem, 3vw, 2.25rem);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      margin-bottom: 0.6rem;
+    }
+    .section-head p { color: var(--text-muted); font-size: 1.02rem; }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(245px, 1fr));
+      gap: 1.25rem;
+    }
+    .feature-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.6rem;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .feature-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--accent);
+    }
+    .icon-box {
+      width: 42px;
+      height: 42px;
+      border-radius: 11px;
+      background: color-mix(in srgb, var(--accent) 14%, transparent);
+      color: var(--accent);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      margin-bottom: 1rem;
+    }
+    .feature-card h3 { font-size: 1.08rem; font-weight: 700; margin-bottom: 0.45rem; }
+    .feature-card p { font-size: 0.92rem; color: var(--text-muted); }
+
+    /* Sekcja 3 prostych kroków */
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1.5rem;
+    }
+    .step-card {
+      padding: 1.5rem;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: color-mix(in srgb, var(--surface) 60%, transparent);
+    }
+    .step-num {
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: var(--accent);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin-bottom: 0.5rem;
+      display: block;
+    }
+    .step-card h3 { font-size: 1.08rem; margin-bottom: 0.4rem; }
+    .step-card p { font-size: 0.92rem; color: var(--text-muted); }
+
+    /* Dolne CTA */
+    .cta-box {
+      margin: 2rem 0 4rem;
+      padding: 3.5rem 2rem;
+      border-radius: 22px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      text-align: center;
+    }
+    .cta-box h2 { font-size: clamp(1.55rem, 3vw, 2.1rem); font-weight: 800; margin-bottom: 0.65rem; }
+    .cta-box p { color: var(--text-muted); max-width: 500px; margin: 0 auto 1.8rem; }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 1.75rem 0 2.5rem;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-bg"></div>
+
+  <div class="page">
+    <nav class="navbar">
+      <div class="container nav-inner">
+        <a href="{% url 'landing' %}" class="brand">
+          <span class="brand-mark">R</span>
+          Rozliczamy
+        </a>
+        <div class="nav-actions">
+          <button id="theme-toggle" class="theme-btn" type="button" title="Zmień motyw">☀</button>
+          <a href="{% url 'login' %}" class="btn btn-ghost">Zaloguj się</a>
+          <a href="{% url 'register' %}" class="btn btn-primary">Załóż konto</a>
+        </div>
+      </div>
+    </nav>
+
+    <header class="hero">
+      <div class="container hero-grid">
+        <div>
+          <span class="eyebrow">Stworzone dla polskich JDG • 2026</span>
+          <h1>Koniec z liczeniem podatków na piechotę.</h1>
+          <p class="hero-desc">
+            Jestem tu, żeby uprościć Twoją codzienną pracę. Dodawaj faktury i zdjęcia
+            paragonów, a w jednym miejscu od razu zobaczysz, ile zapłacisz do ZUS i US
+            oraz ile realnie zostaje Ci w kieszeni.
+          </p>
+          <div class="hero-cta">
+            <a href="{% url 'register' %}" class="btn btn-primary btn-lg">Wypróbuj za darmo →</a>
+            <a href="{% url 'login' %}" class="btn btn-ghost btn-lg">Zaloguj się</a>
+          </div>
+          <div class="hero-notes">
+            <span>✓ Skala, Liniowy i Ryczałt</span>
+            <span>✓ Rozliczanie miesiąc po miesiącu w prosty sposób</span>
+            <span>✓ Wszystko w jednym miejscu</span>
+          </div>
+        </div>
+
+        <div class="preview-card" aria-label="Przykładowe podsumowanie miesiąca">
+          <div class="preview-header">
+            <strong>Twój miesiąc w skrócie</strong>
+            <span>Przykład • Przychód 15 000 zł</span>
+          </div>
+
+          <div class="summary-box">
+            <div class="summary-label">Zostaje Ci na rękę</div>
+            <div class="summary-value">11 984,42 zł</div>
+          </div>
+
+          <div class="mini-list">
+            <div class="mini-row">
+              <span>ZUS społeczny i zdrowotna</span>
+              <strong>1 250,58 zł</strong>
+            </div>
+            <div class="mini-row">
+              <span>Podatek do zapłaty</span>
+              <strong>1 765,00 zł</strong>
+            </div>
+            <div class="mini-row">
+              <span>Zapisane paragony i faktury</span>
+              <strong>6 dokumentów</strong>
+            </div>
+          </div>
+
+          <div class="best-hint">
+            Najbardziej opłaca Ci się teraz: Ryczałt 12%
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <section class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>Mniej papierologii, więcej spokoju.</h2>
+          <p>Zaprojektowane tak, żebyś nie musiał być księgowym, żeby dokładnie rozumieć finanse swojej firmy.</p>
+        </div>
+
+        <div class="cards-grid">
+          <div class="feature-card">
+            <div class="icon-box">⚖</div>
+            <h3>Porównanie form opodatkowania</h3>
+            <p>Jednym spojrzeniem sprawdzisz, czy na Twoich fakturach i kosztach bardziej opłaca się Skala, Podatek Liniowy czy Ryczałt.</p>
+          </div>
+
+          <div class="feature-card">
+            <div class="icon-box">📅</div>
+            <h3>Przejrzyste rozliczenia miesięczne</h3>
+            <p>Wszystkie 12 miesięcy w jednej tabeli. Od razu wiesz, ile odłożyć w danym miesiącu na ZUS i podatek.</p>
+          </div>
+
+          <div class="feature-card">
+            <div class="icon-box">🧾</div>
+            <h3>Paragony i faktury pod ręką</h3>
+            <p>Zrób zdjęcie paragonu lub wrzuć PDF faktury. Wszystkie dokumenty czekają na Twoim prywatnym koncie, kiedy ich potrzebujesz.</p>
+          </div>
+
+          <div class="feature-card">
+            <div class="icon-box">🛡</div>
+            <h3>Twoja bezpieczna kopia</h3>
+            <p>W każdej chwili pobierzesz swoje dane jako gotowy plik zapasowy i wgrasz je z powrotem jednym kliknięciem.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>Trzy proste kroki</h2>
+          <p>Bez skomplikowanej konfiguracji i dziesiątek niepotrzebnych zakładek.</p>
+        </div>
+
+        <div class="steps-grid">
+          <div class="step-card">
+            <span class="step-num">Krok 1</span>
+            <h3>Wybierasz swoją formę i ZUS</h3>
+            <p>Zaznaczasz, czy rozliczasz się na Skali, Liniowym lub Ryczałcie oraz jaki ZUS płacisz.</p>
+          </div>
+          <div class="step-card">
+            <span class="step-num">Krok 2</span>
+            <h3>Wrzucasz faktury i koszty</h3>
+            <p>Dodajesz kwoty oraz zdjęcia paragonów czy potwierdzeń. Resztę liczymy automatycznie.</p>
+          </div>
+          <div class="step-card">
+            <span class="step-num">Krok 3</span>
+            <h3>Wiesz dokładnie, na czym stoisz</h3>
+            <p>Na jednym ekranie widzisz zysk netto, podatki za każdy miesiąc i podpowiedź, która forma daje najwięcej.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="container">
+      <section class="cta-box">
+        <h2>Uporządkuj rozliczenia swojej firmy już dziś.</h2>
+        <p>Załóż konto w minutę i sprawdź, ile realnie zostaje Ci z Twoich faktur każdego miesiąca.</p>
+        <a href="{% url 'register' %}" class="btn btn-primary btn-lg">Załóż konto w Rozliczamy</a>
+      </section>
+
+      <footer>
+        <span>© 2026 Rozliczamy</span>
+        <span>Proste narzędzie pomocnicze do rozliczania JDG.</span>
+      </footer>
+    </div>
+  </div>
+
+  <script>
+    const themeBtn = document.getElementById("theme-toggle");
+    if (localStorage.getItem("rozliczamy-theme") === "light") {
+      document.body.classList.add("light-mode");
+      themeBtn.textContent = "☾";
+    }
+    themeBtn.addEventListener("click", () => {
+      document.body.classList.toggle("light-mode");
+      const isLight = document.body.classList.contains("light-mode");
+      themeBtn.textContent = isLight ? "☾" : "☀";
+      localStorage.setItem("rozliczamy-theme", isLight ? "light" : "dark");
+    });
+  </script>
+</body>
+</html>

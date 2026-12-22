@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <title>Rozliczenia miesięczne — Rozliczamy</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 1120px; margin: 2rem auto; padding: 0 1rem; color: #1f2937; }
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+    table { width: 100%; border-collapse: collapse; margin: 1.5rem 0; font-size: 0.9rem; }
+    th, td { border-bottom: 1px solid #e5e7eb; padding: 0.65rem 0.5rem; text-align: right; }
+    th:first-child, td:first-child { text-align: left; }
+    th { background: #f3f4f6; font-weight: 600; }
+    tfoot td { background: #f9fafb; font-weight: 700; border-top: 2px solid #cbd5e1; }
+    .pos { color: #15803d; font-weight: 600; }
+    .neg { color: #b91c1c; font-weight: 600; }
+    a { color: #2563eb; text-decoration: none; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1 style="margin:0;">Rozliczenia miesięczne ({{ profile.tax_year }})</h1>
+      <small>Forma: <strong>{{ profile.get_tax_form_display }}</strong> | ZUS: <strong>{{ profile.get_zus_regime_display }}</strong></small>
+    </div>
+    <a href="{% url 'dashboard' %}">← Wróć do panelu</a>
+  </header>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Miesiąc</th>
+        <th>Przychód netto</th>
+        <th>Koszty KUP</th>
+        <th>ZUS społ.</th>
+        <th>Zdrowotna</th>
+        <th>Razem ZUS</th>
+        <th>Zaliczka PIT / Ryczałt</th>
+        <th>Do zapłaty (ZUS+US)</th>
+        <th>Zostaje netto</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in rows %}
+        <tr>
+          <td><strong>{{ r.month_name }}</strong></td>
+          <td>{{ r.revenue|floatformat:2 }}</td>
+          <td>{{ r.costs|floatformat:2 }}</td>
+          <td>{{ r.social_zus|floatformat:2 }}</td>
+          <td>{{ r.health|floatformat:2 }}</td>
+          <td><strong>{{ r.total_zus|floatformat:2 }}</strong></td>
+          <td>{{ r.tax_advance|floatformat:0 }} PLN</td>
+          <td><strong>{{ r.total_to_pay|floatformat:2 }}</strong></td>
+          <td class="{% if r.net_left >= 0 %}pos{% else %}neg{% endif %}">{{ r.net_left|floatformat:2 }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr>
+        <td>SUMA {{ profile.tax_year }}</td>
+        <td>{{ totals.revenue|floatformat:2 }}</td>
+        <td>{{ totals.costs|floatformat:2 }}</td>
+        <td>{{ totals.social_zus|floatformat:2 }}</td>
+        <td>{{ totals.health|floatformat:2 }}</td>
+        <td>{{ totals.total_zus|floatformat:2 }}</td>
+        <td>{{ totals.tax_advance|floatformat:0 }} PLN</td>
+        <td>{{ totals.total_to_pay|floatformat:2 }}</td>
+        <td class="{% if totals.net_left >= 0 %}pos{% else %}neg{% endif %}">{{ totals.net_left|floatformat:2 }}</td>
+      </tr>
+    </tfoot>
+  </table>
+</body>
+</html>

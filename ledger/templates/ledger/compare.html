@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <title>Porównanie form — Rozliczamy</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 960px; margin: 2rem auto; padding: 0 1rem; color: #1f2937; }
+    table { width: 100%; border-collapse: collapse; margin: 1.5rem 0; }
+    th, td { border-bottom: 1px solid #e5e7eb; padding: 0.7rem; text-align: left; }
+    th { background: #f3f4f6; }
+    .best { background: #ecfdf5; font-weight: 600; }
+    a { color: #2563eb; text-decoration: none; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <h1>Porównanie form opodatkowania ({{ profile.tax_year }})</h1>
+  <p>Przychód netto: <strong>{{ total_revenue|floatformat:2 }} PLN</strong> | Koszty KUP: <strong>{{ total_costs|floatformat:2 }} PLN</strong></p>
+  <p>Najkorzystniejsza opcja na tych danych: <strong>{{ best_name }}</strong></p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Forma</th>
+        <th>PIT / Ryczałt</th>
+        <th>Zdrowotna (rok)</th>
+        <th>ZUS społ. (rok)</th>
+        <th>Łączne daniny</th>
+        <th>Zostaje w kieszeni</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for c in comparisons %}
+        <tr class="{% if c.name == best_name %}best{% endif %}">
+          <td>{{ c.name }}</td>
+          <td>{{ c.tax|floatformat:2 }} PLN</td>
+          <td>{{ c.health|floatformat:2 }} PLN</td>
+          <td>{{ c.zus|floatformat:2 }} PLN</td>
+          <td>{{ c.total_burden|floatformat:2 }} PLN</td>
+          <td>{{ c.net_left|floatformat:2 }} PLN</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <a href="{% url 'dashboard' %}">← Wróć do panelu</a>
+</body>
+</html>
