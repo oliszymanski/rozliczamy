@@ -343,6 +343,81 @@
       flex-wrap: wrap;
       gap: 1rem;
     }
+    /* Sekcja Enterprise / Spółki */
+        .enterprise-wrap {
+          background: var(--surface);
+          border: 1px solid var(--border);
+          border-radius: 22px;
+          padding: 2.75rem 2.25rem;
+          display: grid;
+          grid-template-columns: 1.05fr 1fr;
+          gap: 2.5rem;
+          align-items: center;
+        }
+        @media (max-width: 860px) {
+          .enterprise-wrap { grid-template-columns: 1fr; padding: 2rem 1.4rem; }
+        }
+        .enterprise-tag {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.4rem;
+          font-size: 0.78rem;
+          font-weight: 700;
+          text-transform: uppercase;
+          letter-spacing: 0.06em;
+          color: var(--accent);
+          background: color-mix(in srgb, var(--accent) 14%, transparent);
+          padding: 0.3rem 0.75rem;
+          border-radius: 999px;
+          margin-bottom: 1rem;
+        }
+        .enterprise-wrap h2 {
+          font-size: clamp(1.6rem, 3vw, 2.15rem);
+          font-weight: 800;
+          letter-spacing: -0.025em;
+          line-height: 1.18;
+          margin-bottom: 0.85rem;
+        }
+        .enterprise-wrap p {
+          color: var(--text-muted);
+          font-size: 0.98rem;
+          margin-bottom: 1.4rem;
+        }
+        .entity-pills {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 0.5rem;
+        }
+        .entity-pill {
+          font-size: 0.82rem;
+          font-weight: 600;
+          color: var(--text);
+          padding: 0.35rem 0.75rem;
+          border-radius: 999px;
+          border: 1px solid var(--border);
+          background: color-mix(in srgb, var(--bg) 55%, transparent);
+        }
+        .enterprise-list {
+          display: flex;
+          flex-direction: column;
+          gap: 0.85rem;
+        }
+        .enterprise-item {
+          padding: 1.1rem 1.25rem;
+          border-radius: 14px;
+          border: 1px solid var(--border);
+          background: color-mix(in srgb, var(--bg) 50%, transparent);
+        }
+        .enterprise-item h3 {
+          font-size: 0.98rem;
+          font-weight: 700;
+          margin-bottom: 0.25rem;
+        }
+        .enterprise-item p {
+          font-size: 0.88rem;
+          color: var(--text-muted);
+          margin-bottom: 0;
+        }
   </style>
 </head>
 <body>
@@ -369,9 +444,9 @@
           <span class="eyebrow">Stworzone dla polskich JDG • 2026</span>
           <h1>Koniec z liczeniem podatków na piechotę.</h1>
           <p class="hero-desc">
-            Jestem tu, żeby uprościć Twoją codzienną pracę. Dodawaj faktury i zdjęcia
-            paragonów, a w jednym miejscu od razu zobaczysz, ile zapłacisz do ZUS i US
-            oraz ile realnie zostaje Ci w kieszeni.
+             Upraszczamy rozliczanie twojej firmy - wszystko zgodnie z prawem, bez przyjmowania nowych
+             informacji, którymi nie powinieneś się zajmować. Ty się skup na rozwijaniu, a rozliczanie
+             firmy zostaw nam.
           </p>
           <div class="hero-cta">
             <a href="{% url 'register' %}" class="btn btn-primary btn-lg">Wypróbuj za darmo →</a>
@@ -478,7 +553,43 @@
         </div>
       </div>
     </section>
+    <section class="section" id="enterprise">
+          <div class="container">
+            <div class="enterprise-wrap">
+              <div>
+                <span class="enterprise-tag">Rozliczamy dla spółek • Wkrótce</span>
+                <h2>Prowadzisz spółkę? Też o Tobie myślimy.</h2>
+                <p>
+                  Rozbudowujemy Rozliczamy o pełną obsługę spółek kapitałowych i osobowych.
+                  Ten sam prosty widok dla zarządu i konkretne narzędzia dla biura rachunkowego
+                  — bez przesiadania się na przestarzałe systemy.
+                </p>
+                <div class="entity-pills">
+                  <span class="entity-pill">Sp. z o.o.</span>
+                  <span class="entity-pill">S.A.</span>
+                  <span class="entity-pill">P.S.A.</span>
+                  <span class="entity-pill">Sp. k. / S.K.A.</span>
+                  <span class="entity-pill">Sp. j.</span>
+                </div>
+              </div>
 
+              <div class="enterprise-list">
+                <div class="enterprise-item">
+                  <h3>CIT 9%, 19% i Estoński CIT</h3>
+                  <p>Przejrzyste porównanie opodatkowania spółki i planowanie wypłat zysku.</p>
+                </div>
+                <div class="enterprise-item">
+                  <h3>Widok dla zarządu i księgowego</h3>
+                  <p>Proste podsumowanie wyników firmy na co dzień oraz pełne zestawienia, gdy ich potrzebujesz.</p>
+                </div>
+                <div class="enterprise-item">
+                  <h3>Wiele podmiotów w jednym miejscu</h3>
+                  <p>Wygodne przełączanie się między JDG a spółkami z jednego konta.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
     <div class="container">
       <section class="cta-box">
         <h2>Uporządkuj rozliczenia swojej firmy już dziś.</h2>

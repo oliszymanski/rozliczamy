@@ -20,6 +20,10 @@ from ledger.schemas import (
     TaxProfileSchema,
 )
 
+from datetime import date
+from django.utils import timezone
+from ledger.forms import KsefSettingsForm, RegisterWithKsefForm, SidebarProfileForm
+
 from ledger.ceidg import CeidgError, fetch_company_by_nip
 
 from tax_engine import (
@@ -42,16 +46,20 @@ def landing(request):
 
 
 def register(request):
-    """Prosta rejestracja nowego konta przedsiębiorcy."""
+    """Rejestracja nowego konta przedsiębiorcy z opcjonalnym tokenem KSeF."""
     if request.method == "POST":
-        form = UserCreationForm(request.POST)
+        form = RegisterWithKsefForm(request.POST)
         if form.is_valid():
             user = form.save()
-            TaxProfile.objects.create(owner=user, tax_year=2026)
+            TaxProfile.objects.create(
+                owner=user,
+                tax_year=2026,
+                ksef_token=form.cleaned_data.get("ksef_token", "").strip(),
+            )
             login(request, user)
             return redirect("dashboard")
     else:
-        form = UserCreationForm()
+        form = RegisterWithKsefForm()
     return render(request, "registration/register.html", {"form": form})
 
 
@@ -217,6 +225,12 @@ def dashboard(request):
             },
         }
         )
+    ksef_days_left = None
+    if profile.ksef_token_expires_at:
+        ksef_days_left = (profile.ksef_token_expires_at - date.today()).days
+
+    ksef_sent_invoices = invoices.exclude(ksef_reference="") if profile.ksef_token else []
+    ksef_received_invoices = []
 
     context = {
         "profile": profile,
@@ -232,7 +246,13 @@ def dashboard(request):
         "best_form": best_form,
         "import_form": JsonImportForm(),
         "chart_data_json": chart_data_json,
+        "sidebar_profile_form": SidebarProfileForm(instance=profile),
+        "ksef_settings_form": KsefSettingsForm(instance=profile),
+        "ksef_days_left": ksef_days_left,
+        "ksef_sent_invoices": ksef_sent_invoices,
+        "ksef_received_invoices": ksef_received_invoices,
     }
+    
     return render(request, "ledger/dashboard.html", context)
 
 @login_required
@@ -630,3 +650,53 @@ def monthly_settlement(request):
             "totals": totals,
         },
     )
+
+
+@login_required
+def update_profile_sidebar(request):
+    if request.method != "POST":
+        return redirect("dashboard")
+    profile, _ = TaxProfile.objects.get_or_create(owner=request.user, tax_year=2026)
+    form = SidebarProfileForm(request.POST, instance=profile)
+    if form.is_valid():
+        form.save()
+        messages.success(request, "Zaktualizowano profil firmy.")
+    else:
+        messages.error(request, "Nie udało się zapisać profilu. Sprawdź poprawność pól.")
+    return redirect("dashboard")
+
+
+@login_required
+def update_ksef_settings(request):
+    if request.method != "POST":
+        return redirect("dashboard")
+    profile, _ = TaxProfile.objects.get_or_create(owner=request.user, tax_year=2026)
+    form = KsefSettingsForm(request.POST, instance=profile)
+    if form.is_valid():
+        form.save()
+        messages.success(request, "Zapisano ustawienia KSeF.")
+    else:
+        messages.error(request, "Nie udało się zapisać ustawień KSeF.")
+    return redirect("dashboard")
+
+
+@login_required
+def send_invoice_ksef(request, invoice_id: int):
+    if request.method != "POST":
+        return redirect("dashboard")
+    profile, _ = TaxProfile.objects.get_or_create(owner=request.user, tax_year=2026)
+    if not profile.ksef_token:
+        messages.error(request, "Najpierw dodaj token KSeF w menu po lewej stronie.")
+        return redirect("dashboard")
+
+    invoice = Invoice.objects.filter(owner=request.user, pk=invoice_id).first()
+    if not invoice:
+        messages.error(request, "Nie znaleziono faktury.")
+        return redirect("dashboard")
+
+    # Experimental placeholder — replace with real KSeF 2.0 FA(3) send call
+    invoice.ksef_reference = f"TE-{profile.nip or 'NIP'}-{invoice.issue_date:%Y%m%d}-{invoice.pk}"
+    invoice.ksef_sent_at = timezone.now()
+    invoice.save(update_fields=["ksef_reference", "ksef_sent_at"])
+    messages.success(request, f"Faktura {invoice.number} oznaczona do wysyłki KSeF ({invoice.ksef_reference}).")
+    return redirect("dashboard")

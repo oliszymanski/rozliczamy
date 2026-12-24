@@ -83,16 +83,7 @@ def _format_address(addr: dict | None) -> str:
     return ", ".join(p for p in (street, city) if p)
 
 
-def fetch_company_by_nip(raw_nip: str, token: str | None = None) -> CeidgCompanyData:
-    """Fetches a JDG entry by NIP from CEIDG API v3."""
-    nip = normalize_nip(raw_nip)
-    api_token = (token if token is not None else getattr(settings, "CEIDG_API_TOKEN", "")).strip()
-    if not api_token:
-        raise CeidgError(
-            "Brak skonfigurowanego tokenu CEIDG_API_TOKEN w ustawieniach środowiska."
-        )
-
-    url = f"{CEIDG_FIRMY_URL}?nip={nip}"
+def _get_json(url: str, api_token: str) -> dict:
     req = Request(
         url,
         headers={
@@ -101,10 +92,9 @@ def fetch_company_by_nip(raw_nip: str, token: str | None = None) -> CeidgCompany
         },
         method="GET",
     )
-
     try:
         with urlopen(req, timeout=10) as resp:
-            payload = json.loads(resp.read().decode("utf-8"))
+            return json.loads(resp.read().decode("utf-8"))
     except HTTPError as exc:
         if exc.code == 401:
             raise CeidgError("Token CEIDG jest nieprawidłowy lub wygasł (błąd 401).") from exc
@@ -114,16 +104,58 @@ def fetch_company_by_nip(raw_nip: str, token: str | None = None) -> CeidgCompany
     except (URLError, TimeoutError) as exc:
         raise CeidgError("Nie udało się połączyć z API CEIDG.") from exc
 
+
+def _extract_pkd_main(item: dict) -> str:
+    pkd_raw = item.get("pkdGlowny")
+    if isinstance(pkd_raw, dict):
+        return str(pkd_raw.get("kod") or "").strip()
+    if isinstance(pkd_raw, str) and pkd_raw.strip():
+        return pkd_raw.strip()
+
+    # Fallback if pkdGlowny is omitted and only the pkd list is present
+    pkd_list = item.get("pkd")
+    if isinstance(pkd_list, list) and pkd_list:
+        first = pkd_list[0]
+        if isinstance(first, dict):
+            return str(first.get("kod") or "").strip()
+        return str(first).strip()
+    return ""
+
+
+def fetch_company_by_nip(raw_nip: str, token: str | None = None) -> CeidgCompanyData:
+    """Fetches a JDG entry by NIP from CEIDG API v3, including detail link lookup."""
+    nip = normalize_nip(raw_nip)
+    api_token = (token if token is not None else getattr(settings, "CEIDG_API_TOKEN", "")).strip()
+    if not api_token:
+        raise CeidgError(
+            "Brak skonfigurowanego tokenu CEIDG_API_TOKEN w ustawieniach środowiska."
+        )
+
+    payload = _get_json(f"{CEIDG_FIRMY_URL}?nip={nip}", api_token)
     firms = payload.get("firma") or payload.get("firmy") or []
     if not firms:
         raise CeidgError(f"Nie znaleziono działalności JDG dla NIP {nip} w CEIDG.")
 
     item = firms[0]
+
+    # Follow detail link to retrieve pkdGlowny and full adresDzialalnosci
+    detail_url = str(item.get("link") or "").strip()
+    if detail_url.startswith("https://dane.biznes.gov.pl/api/ceidg/v3/"):
+        try:
+            detail_payload = _get_json(detail_url, api_token)
+            detail_firma = detail_payload.get("firma")
+            if isinstance(detail_firma, list) and detail_firma:
+                item = detail_firma[0]
+            elif isinstance(detail_firma, dict):
+                item = detail_firma
+        except CeidgError:
+            # Keep summary fields from /v3/firmy if the detail request fails
+            pass
+
     wlasciciel = item.get("wlasciciel") or {}
     company_name = (item.get("nazwa") or "").strip()
     if not company_name:
-        full_name = f"{wlasciciel.get('imie', '')} {wlasciciel.get('nazwisko', '')}".strip()
-        company_name = full_name
+        company_name = f"{wlasciciel.get('imie', '')} {wlasciciel.get('nazwisko', '')}".strip()
 
     founded_raw = item.get("dataRozpoczecia")
     founded_dt = None
@@ -133,19 +165,13 @@ def fetch_company_by_nip(raw_nip: str, token: str | None = None) -> CeidgCompany
         except ValueError:
             founded_dt = None
 
-    pkd_raw = item.get("pkdGlowny") or ""
-    if isinstance(pkd_raw, dict):
-        pkd_main = str(pkd_raw.get("kod") or "")
-    else:
-        pkd_main = str(pkd_raw)
-
     return CeidgCompanyData(
         nip=nip,
         company_name=company_name,
         regon=str(wlasciciel.get("regon") or item.get("regon") or ""),
         founded_date=founded_dt,
         status=str(item.get("status") or ""),
-        address=_format_address(item.get("adresDzialalnosci")),
-        pkd_main=pkd_main,
+        address=_format_address(item.get("adresDzialalnosci")) or _format_address(item.get("adresKorespondencyjny")),
+        pkd_main=_extract_pkd_main(item),
         suggested_zus=suggest_zus_regime(founded_dt),
     )

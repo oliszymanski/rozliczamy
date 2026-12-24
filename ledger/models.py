@@ -58,6 +58,15 @@ class TaxProfile(models.Model):
         max_digits=5, decimal_places=4, default=Decimal("0.1200")
     )
 
+    KSEF_ENV_CHOICES = [
+            ("test", "Testowy (TE)"),
+            ("demo", "Demo (TR)"),
+            ("prod", "Produkcyjny (PRD)"),
+        ]
+    ksef_env = models.CharField(max_length=10, choices=KSEF_ENV_CHOICES, default="test")
+    ksef_token = models.CharField(max_length=512, blank=True)
+    ksef_token_expires_at = models.DateField(null=True, blank=True)
+
     class Meta:
         unique_together = ("owner", "tax_year")
         ordering = ["-tax_year"]
@@ -94,6 +103,9 @@ class Invoice(models.Model):
         help_text="Opcjonalny plik PDF lub zdjęcie faktury.",
     )
     created_at = models.DateTimeField(auto_now_add=True)
+
+    ksef_reference = models.CharField(max_length=100, blank=True)
+    ksef_sent_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["-issue_date", "-id"]

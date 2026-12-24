@@ -30,7 +30,24 @@
     .pos { color: #15803d; font-weight: 600; }
     .neg { color: #b91c1c; font-weight: 600; }
     .messages { list-style: none; padding: 0; }
-    .messages li { padding: 0.65rem 1rem; border-radius: 6px; background: #ecfdf5; border: 1px solid #a7f3d0; margin-bottom: 0.75rem; }
+    .msg,
+        .messages li {
+          padding: 0.7rem 1rem;
+          border-radius: 10px;
+          font-size: 0.9rem;
+          font-weight: 500;
+          margin-bottom: 1rem;
+          background: var(--msg-success-bg);
+          border: 1px solid var(--msg-success-border);
+          color: var(--msg-success-text);
+        }
+
+        .msg.error,
+        .messages li.error {
+          background: var(--msg-error-bg);
+          border-color: var(--msg-error-border);
+          color: var(--msg-error-text);
+        }
     /* User-friendly profile header */
         .profile-bar {
           display: flex;
@@ -145,6 +162,12 @@
                   --accent: #2563eb;
                   --accent-soft: #eff6ff;
                   --best-bg: #ecfdf5;
+                  --msg-success-bg: #ecfdf5;
+                  --msg-success-border: #a7f3d0;
+                  --msg-success-text: #065f46;
+                  --msg-error-bg: #fef2f2;
+                  --msg-error-border: #fecaca;
+                  --msg-error-text: #991b1b;
                 }
 
                 body.dark-mode {
@@ -158,6 +181,12 @@
                   --accent: #38bdf8;
                   --accent-soft: rgba(56, 189, 248, 0.12);
                   --best-bg: rgba(16, 185, 129, 0.15);
+                  --msg-success-bg: rgba(16, 185, 129, 0.14);
+                  --msg-success-border: rgba(16, 185, 129, 0.35);
+                  --msg-success-text: #6ee7b7;
+                  --msg-error-bg: rgba(239, 68, 68, 0.14);
+                  --msg-error-border: rgba(239, 68, 68, 0.35);
+                  --msg-error-text: #fca5a5;
                 }
 
                 body {
@@ -244,12 +273,133 @@
                 body:not(.simple-mode) .simple-only {
                   display: none !important;
                 }
+                .hamburger-btn {
+                  width: 38px;
+                  height: 38px;
+                  border-radius: 10px;
+                  border: 1px solid var(--border);
+                  background: var(--bg);
+                  color: var(--text);
+                  font-size: 1.15rem;
+                  cursor: pointer;
+                  display: inline-flex;
+                  align-items: center;
+                  justify-content: center;
+               }
+               .hamburger-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+               .drawer-backdrop {
+                  position: fixed;
+                  inset: 0;
+                  background: rgba(2, 6, 23, 0.55);
+                  backdrop-filter: blur(2px);
+                  z-index: 90;
+                  display: none;
+               }
+               .drawer-backdrop.open { display: block; }
+
+               .settings-drawer {
+                  box-sizing: border-box;
+                  position: fixed;
+                  top: 0;
+                  left: 0;
+                  bottom: 0;
+                  width: min(390px, 92vw);
+                  background: var(--card);
+                  border-right: 1px solid var(--border);
+                  z-index: 100;
+                  transform: translateX(-100%);
+                  transition: transform 0.24s ease;
+                  display: flex;
+                  flex-direction: column;
+                  padding: 1.25rem;
+                  overflow-y: auto;
+               }
+               .settings-drawer.open { transform: translateX(0); }
+
+               .drawer-head {
+                  display: flex;
+                  justify-content: space-between;
+                  align-items: center;
+                  margin-bottom: 1rem;
+               }
+               .drawer-tabs {
+                  display: grid;
+                  grid-template-columns: 1fr 1fr;
+                  gap: 0.35rem;
+                  background: var(--bg);
+                  border: 1px solid var(--border);
+                  border-radius: 10px;
+                  padding: 3px;
+                  margin-bottom: 1.25rem;
+               }
+               .drawer-tab {
+                  border: 0;
+                  background: transparent;
+                  color: var(--muted);
+                  font-weight: 600;
+                  font-size: 0.88rem;
+                  padding: 0.45rem;
+                  border-radius: 7px;
+                  cursor: pointer;
+               }
+               .drawer-tab.active { background: var(--accent); color: #fff; }
+
+               .drawer-panel { display: none; }
+               .drawer-panel.active { display: block; }
+
+               .drawer-field { margin-bottom: 0.85rem; }
+               .drawer-field label {
+                  display: block;
+                  font-size: 0.8rem;
+                  font-weight: 600;
+                  color: var(--muted);
+                  margin-bottom: 0.3rem;
+               }
+               .drawer-field input,
+               .drawer-field select {
+                 box-sizing: border-box;
+                 width: 100%;
+                 padding: 0.58rem 0.75rem;
+                 border-radius: 8px;
+                 border: 1px solid var(--border);
+                 background: var(--bg);
+                 color: var(--text);
+                 font-size: 0.9rem;
+               }
+               .drawer-field input,
+               .drawer-field select {
+                  width: 100%;
+                  padding: 0.58rem 0.75rem;
+                  border-radius: 8px;
+                  border: 1px solid var(--border);
+                  background: var(--bg);
+                  color: var(--text);
+                  font-size: 0.9rem;
+               }
+               .drawer-field input:disabled,
+               .drawer-field input[readonly] {
+                  opacity: 0.6;
+                  cursor: not-allowed;
+               }
+               .expiry-pill {
+                  padding: 0.6rem 0.8rem;
+                  border-radius: 8px;
+                  font-size: 0.84rem;
+                  margin-bottom: 0.95rem;
+                  border: 1px solid var(--border);
+                  background: var(--surface);
+               }
+               .expiry-pill.warn { border-color: #f59e0b; color: #f59e0b; }
+               .expiry-pill.expired { border-color: #ef4444; color: #ef4444; }
+               .expiry-pill.ok { border-color: #10b981; color: #10b981; }
     </style>
 </head>
 <body>
-   <header class="profile-bar">
+<header class="profile-bar">
        <div class="profile-left">
-         <div class="avatar">{{ user.username|slice:":1" }}</div>
+        <button type="button" id="openDrawerBtn" class="hamburger-btn" title="Ustawienia firmy i KSeF">☰</button>
+          <div class="avatar">{{ user.username|slice:":1" }}</div>
          <div>
            <h1 class="greeting">Cześć, {{ user.username }} </h1>
            <div class="meta-pills">
@@ -275,7 +425,67 @@
          </form>
       </div>
      </header>
+     <div id="drawerBackdrop" class="drawer-backdrop"></div>
+       <aside id="settingsDrawer" class="settings-drawer" aria-label="Ustawienia">
+         <div class="drawer-head">
+           <h2 style="margin:0; font-size:1.1rem;">Ustawienia konta</h2>
+           <button type="button" id="closeDrawerBtn" class="hamburger-btn" aria-label="Zamknij">✕</button>
+         </div>
 
+         <div class="drawer-tabs">
+           <button type="button" class="drawer-tab active" data-tab="profile">Profil</button>
+           <button type="button" class="drawer-tab" data-tab="ksef">KSeF</button>
+         </div>
+
+         <!-- Tab 1: Profil -->
+         <div id="tab-profile" class="drawer-panel active">
+           <form method="post" action="{% url 'update_profile_sidebar' %}">
+             {% csrf_token %}
+             {% for field in sidebar_profile_form %}
+               <div class="drawer-field">
+                 <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                 {{ field }}
+                 {% if field.name == "default_ryczalt_rate" %}
+                   <small id="ryczaltHint" style="color:var(--muted); font-size:0.75rem;">
+                     Edytowalne tylko dla ryczałtu.
+                   </small>
+                 {% endif %}
+               </div>
+             {% endfor %}
+             <button type="submit" class="btn btn-primary" style="width:100%;">Zapisz profil</button>
+           </form>
+         </div>
+
+         <!-- Tab 2: KSeF -->
+         <div id="tab-ksef" class="drawer-panel">
+           {% if profile.ksef_token %}
+             {% if ksef_days_left is not None %}
+               {% if ksef_days_left < 0 %}
+                 <div class="expiry-pill expired">Token KSeF wygasł {{ profile.ksef_token_expires_at|date:"d-m-Y" }}.</div>
+               {% elif ksef_days_left <= 14 %}
+                 <div class="expiry-pill warn">Token KSeF wygasa za {{ ksef_days_left }} dni ({{ profile.ksef_token_expires_at|date:"d-m-Y" }}).</div>
+               {% else %}
+                 <div class="expiry-pill ok">Token KSeF ważny jeszcze {{ ksef_days_left }} dni (do {{ profile.ksef_token_expires_at|date:"d-m-Y" }}).</div>
+               {% endif %}
+             {% else %}
+               <div class="expiry-pill">Token zapisany. Ustaw datę ważności poniżej, aby widzieć odliczanie.</div>
+             {% endif %}
+           {% else %}
+             <div class="expiry-pill">Brak tokenu KSeF — wklej go poniżej, aby włączyć podgląd i wysyłkę faktur.</div>
+           {% endif %}
+
+           <form method="post" action="{% url 'update_ksef_settings' %}">
+             {% csrf_token %}
+             {% for field in ksef_settings_form %}
+               <div class="drawer-field">
+                 <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                 {{ field }}
+               </div>
+             {% endfor %}
+             <button type="submit" class="btn btn-primary" style="width:100%;">Zapisz ustawienia KSeF</button>
+           </form>
+         </div>
+       </aside>
   {% if messages %}
     <ul class="messages">
       {% for message in messages %}<li>{{ message }}</li>{% endfor %}
@@ -395,32 +605,47 @@
   </div>
 
   <h2>Faktury przychodowe</h2>
-  <table style="margin-bottom:2rem;">
-    <thead>
-      <tr>
-        <th>Numer</th>
-        <th>Data</th>
-        <th>Kontrahent</th>
-        <th class="num">Netto</th>
-        <th class="num">Brutto</th>
-        <th>Załącznik</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for inv in invoices %}
+    <table style="margin-bottom:2rem;">
+      <thead>
         <tr>
-          <td>{{ inv.number }}</td>
-          <td>{{ inv.issue_date }}</td>
-          <td>{{ inv.client_name }}</td>
-          <td class="num">{{ inv.net_amount|floatformat:2 }} PLN</td>
-          <td class="num">{{ inv.gross_amount|floatformat:2 }} PLN</td>
-          <td>{% if inv.attachment %}<a href="{{ inv.attachment.url }}" target="_blank">Podgląd</a>{% else %}—{% endif %}</td>
+          <th>Numer</th>
+          <th>Data</th>
+          <th>Kontrahent</th>
+          <th class="num acc-only">Netto</th>
+          <th class="num">Brutto</th>
+          <th>Załącznik</th>
+          {% if profile.ksef_token %}<th>KSeF</th>{% endif %}
         </tr>
-      {% empty %}
-        <tr><td colspan="6">Brak faktur w tym roku podatkowym.</td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
+      </thead>
+      <tbody>
+        {% for inv in invoices %}
+          <tr>
+            <td>{{ inv.number }}</td>
+            <td>{{ inv.issue_date }}</td>
+            <td>{{ inv.client_name }}</td>
+            <td class="num acc-only">{{ inv.net_amount|floatformat:2 }} PLN</td>
+            <td class="num">{{ inv.gross_amount|floatformat:2 }} PLN</td>
+            <td>{% if inv.attachment %}<a href="{{ inv.attachment.url }}" target="_blank">Podgląd</a>{% else %}—{% endif %}</td>
+            {% if profile.ksef_token %}
+              <td>
+                {% if inv.ksef_reference %}
+                  <span style="color:#10b981; font-size:0.82rem;">Wysłano</span>
+                {% else %}
+                  <form method="post" action="{% url 'send_invoice_ksef' inv.id %}" style="margin:0;">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-secondary" style="padding:0.25rem 0.6rem; font-size:0.78rem;">
+                      Wyślij do KSeF
+                    </button>
+                  </form>
+                {% endif %}
+              </td>
+            {% endif %}
+          </tr>
+        {% empty %}
+          <tr><td colspan="{% if profile.ksef_token %}7{% else %}6{% endif %}">Brak faktur w tym roku podatkowym.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
 
   <h2>Koszty i paragony</h2>
   <table>
@@ -449,6 +674,42 @@
       {% endfor %}
     </tbody>
   </table>
+  {% if profile.ksef_token %}
+      <section class="bottom-analytics">
+        <h2>KSeF ({{ profile.get_ksef_env_display }})</h2>
+        <div class="analytics-grid">
+          <div class="analytics-card">
+            <h3>Wystawione (od Ciebie)</h3>
+            {% if ksef_sent_invoices %}
+              <ul style="list-style:none; padding:0; margin:0; font-size:0.88rem;">
+                {% for inv in ksef_sent_invoices %}
+                  <li style="padding:0.4rem 0; border-bottom:1px solid var(--border);">
+                    <strong>{{ inv.number }}</strong> — {{ inv.ksef_reference }}
+                  </li>
+                {% endfor %}
+              </ul>
+            {% else %}
+              <p class="empty-chart-note" style="padding:1rem 0;">Brak faktur wysłanych do KSeF.</p>
+            {% endif %}
+          </div>
+
+          <div class="analytics-card">
+            <h3>Otrzymane (dla Ciebie)</h3>
+            {% if ksef_received_invoices %}
+              <ul style="list-style:none; padding:0; margin:0; font-size:0.88rem;">
+                {% for inv in ksef_received_invoices %}
+                  <li style="padding:0.4rem 0; border-bottom:1px solid var(--border);">{{ inv }}</li>
+                {% endfor %}
+              </ul>
+            {% else %}
+              <p class="empty-chart-note" style="padding:1rem 0;">
+                Połączenie aktywne. Odczyt faktur zakupowych pojawi się po podpięciu klienta API KSeF 2.0.
+              </p>
+            {% endif %}
+          </div>
+        </div>
+      </section>
+    {% endif %}
   <section class="bottom-analytics">
       <h2>Podsumowanie finansowe i wydatki firmy</h2>
       <div class="analytics-grid">
@@ -477,9 +738,46 @@
         </div>
       </div>
     </section>
-</body>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
   <script>
+  // --- Hamburger Sidebar Drawer ---
+      const drawer = document.getElementById("settingsDrawer");
+      const backdrop = document.getElementById("drawerBackdrop");
+      const openDrawerBtn = document.getElementById("openDrawerBtn");
+      const closeDrawerBtn = document.getElementById("closeDrawerBtn");
+
+      function setDrawerOpen(open) {
+        drawer.classList.toggle("open", open);
+        backdrop.classList.toggle("open", open);
+      }
+      openDrawerBtn.addEventListener("click", () => setDrawerOpen(true));
+      closeDrawerBtn.addEventListener("click", () => setDrawerOpen(false));
+      backdrop.addEventListener("click", () => setDrawerOpen(false));
+
+      // Drawer tab switching
+      document.querySelectorAll(".drawer-tab").forEach((tabBtn) => {
+        tabBtn.addEventListener("click", () => {
+          document.querySelectorAll(".drawer-tab").forEach((b) => b.classList.remove("active"));
+          document.querySelectorAll(".drawer-panel").forEach((p) => p.classList.remove("active"));
+          tabBtn.classList.add("active");
+          document.getElementById(`tab-${tabBtn.dataset.tab}`).classList.add("active");
+        });
+      });
+
+      // Enable default_ryczalt_rate only when tax_form === "ryczalt"
+      const taxFormSelect = drawer.querySelector('select[name="tax_form"]');
+      const ryczaltRateInput = drawer.querySelector('input[name="default_ryczalt_rate"]');
+      const ryczaltHint = document.getElementById("ryczaltHint");
+      function syncRyczaltField() {
+        if (!taxFormSelect || !ryczaltRateInput) return;
+        const isRyczalt = taxFormSelect.value === "ryczalt";
+        ryczaltRateInput.disabled = !isRyczalt;
+        if (ryczaltHint) ryczaltHint.style.display = isRyczalt ? "none" : "block";
+      }
+      if (taxFormSelect) {
+        syncRyczaltField();
+        taxFormSelect.addEventListener("change", syncRyczaltField);
+      }
     const chartData = {{ chart_data_json|safe }};
     const toggleBtn = document.getElementById("toggle-charts-btn");
     const chartsPanel = document.getElementById("charts-panel");
@@ -701,4 +999,5 @@
               btn.addEventListener("click", () => applyViewMode(btn.dataset.mode));
             });
   </script>
+  </body>
 </html>
