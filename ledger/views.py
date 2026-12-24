@@ -20,6 +20,10 @@ from ledger.schemas import (
     TaxProfileSchema,
 )
 
+from django.http import JsonResponse
+
+from ledger.ksef_client import KsefError, sync_all_invoices
+
 from datetime import date
 from django.utils import timezone
 from ledger.forms import KsefSettingsForm, RegisterWithKsefForm, SidebarProfileForm
@@ -229,8 +233,8 @@ def dashboard(request):
     if profile.ksef_token_expires_at:
         ksef_days_left = (profile.ksef_token_expires_at - date.today()).days
 
-    ksef_sent_invoices = invoices.exclude(ksef_reference="") if profile.ksef_token else []
-    ksef_received_invoices = []
+    ksef_sent_invoices = request.session.get("ksef_issued", []) if profile.ksef_token else []
+    ksef_received_invoices = request.session.get("ksef_received", []) if profile.ksef_token else []
 
     context = {
         "profile": profile,
@@ -252,7 +256,7 @@ def dashboard(request):
         "ksef_sent_invoices": ksef_sent_invoices,
         "ksef_received_invoices": ksef_received_invoices,
     }
-    
+
     return render(request, "ledger/dashboard.html", context)
 
 @login_required
@@ -700,3 +704,34 @@ def send_invoice_ksef(request, invoice_id: int):
     invoice.save(update_fields=["ksef_reference", "ksef_sent_at"])
     messages.success(request, f"Faktura {invoice.number} oznaczona do wysyłki KSeF ({invoice.ksef_reference}).")
     return redirect("dashboard")
+
+
+@login_required
+def sync_ksef(request):
+    if request.method != "POST":
+        return JsonResponse({"ok": False, "error": "Invalid method."}, status=405)
+
+    profile, _ = TaxProfile.objects.get_or_create(owner=request.user, tax_year=2026)
+    if not profile.ksef_token:
+        return JsonResponse(
+            {"ok": False, "error": "Najpierw dodaj token KSeF w menu po lewej stronie."},
+            status=400,
+        )
+
+    try:
+        issued, received = sync_all_invoices(
+            env=profile.ksef_env,
+            nip=profile.nip,
+            ksef_token=profile.ksef_token,
+        )
+    except KsefError as exc:
+        return JsonResponse({"ok": False, "error": f"KSeF: {exc}"}, status=400)
+
+    request.session["ksef_issued"] = issued
+    request.session["ksef_received"] = received
+    return JsonResponse({
+        "ok": True,
+        "message": f"Zsynchronizowano z KSeF: wystawione: {len(issued)}, otrzymane: {len(received)}.",
+        "issued": issued,
+        "received": received,
+    })

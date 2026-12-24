@@ -15,4 +15,5 @@ urlpatterns = [
     path("profile/sidebar/", views.update_profile_sidebar, name="update_profile_sidebar"),
     path("ksef/settings/", views.update_ksef_settings, name="update_ksef_settings"),
     path("ksef/send/<int:invoice_id>/", views.send_invoice_ksef, name="send_invoice_ksef"),
+    path("ksef/sync/", views.sync_ksef, name="sync_ksef"),
 ]

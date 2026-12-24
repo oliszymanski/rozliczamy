@@ -627,18 +627,23 @@
             <td class="num">{{ inv.gross_amount|floatformat:2 }} PLN</td>
             <td>{% if inv.attachment %}<a href="{{ inv.attachment.url }}" target="_blank">Podgląd</a>{% else %}—{% endif %}</td>
             {% if profile.ksef_token %}
-              <td>
-                {% if inv.ksef_reference %}
-                  <span style="color:#10b981; font-size:0.82rem;">Wysłano</span>
-                {% else %}
+            <td>
+               {% if inv.ksef_reference %}
+                  <span style="color:#10b981; font-size:0.78rem; font-weight:600;" title="{{ inv.ksef_reference }}">
+                  ✓ Wysłano
+                  </span>
+                  <div style="font-size:0.7rem; color:var(--muted);">{{ inv.ksef_reference }}</div>
+               {% elif ksef_days_left is not None and ksef_days_left < 0 %}
+                  <span style="color:#ef4444; font-size:0.78rem;">Token wygasł</span>
+               {% else %}
                   <form method="post" action="{% url 'send_invoice_ksef' inv.id %}" style="margin:0;">
-                    {% csrf_token %}
-                    <button type="submit" class="btn btn-secondary" style="padding:0.25rem 0.6rem; font-size:0.78rem;">
-                      Wyślij do KSeF
-                    </button>
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-secondary" style="padding:0.25rem 0.6rem; font-size:0.78rem;">
+                     Wyślij do KSeF
+                  </button>
                   </form>
-                {% endif %}
-              </td>
+               {% endif %}
+            </td>
             {% endif %}
           </tr>
         {% empty %}
@@ -675,42 +680,97 @@
     </tbody>
   </table>
   {% if profile.ksef_token %}
-      <section class="bottom-analytics">
-        <h2>KSeF ({{ profile.get_ksef_env_display }})</h2>
-        <div class="analytics-grid">
-          <div class="analytics-card">
-            <h3>Wystawione (od Ciebie)</h3>
-            {% if ksef_sent_invoices %}
-              <ul style="list-style:none; padding:0; margin:0; font-size:0.88rem;">
-                {% for inv in ksef_sent_invoices %}
-                  <li style="padding:0.4rem 0; border-bottom:1px solid var(--border);">
-                    <strong>{{ inv.number }}</strong> — {{ inv.ksef_reference }}
-                  </li>
-                {% endfor %}
-              </ul>
-            {% else %}
-              <p class="empty-chart-note" style="padding:1rem 0;">Brak faktur wysłanych do KSeF.</p>
-            {% endif %}
-          </div>
+    <section id="ksef-section" class="bottom-analytics">
+      <div class="widget-header" style="margin-bottom:1rem;">
+        <h2 style="margin:0;">KSeF ({{ profile.get_ksef_env_display }})</h2>
+        <form id="ksefSyncForm" method="post" action="{% url 'sync_ksef' %}" style="margin:0;">
+          {% csrf_token %}
+          <button id="ksefSyncBtn" type="submit" class="btn btn-primary" style="font-size:0.84rem; padding:0.42rem 0.85rem;">
+            ↻ Synchronizuj z KSeF
+          </button>
+        </form>
+      </div>
+      <div id="ksefStatus" style="display:none; margin-bottom:1rem;"></div>
 
-          <div class="analytics-card">
-            <h3>Otrzymane (dla Ciebie)</h3>
-            {% if ksef_received_invoices %}
-              <ul style="list-style:none; padding:0; margin:0; font-size:0.88rem;">
-                {% for inv in ksef_received_invoices %}
-                  <li style="padding:0.4rem 0; border-bottom:1px solid var(--border);">{{ inv }}</li>
-                {% endfor %}
-              </ul>
+      <div class="analytics-grid">
+        <div class="analytics-card">
+          <h3>Wystawione (od Ciebie)</h3>
+          <div id="ksefIssuedBody">
+            {% if ksef_sent_invoices %}
+              <div class="scroll-table">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Data</th>
+                      <th>Nabywca</th>
+                      <th class="num">Brutto</th>
+                      <th>Nr faktury / KSeF</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {% for kinv in ksef_sent_invoices %}
+                      <tr>
+                        <td>{{ kinv.issue_date }}</td>
+                        <td>{{ kinv.counterparty_name }}</td>
+                        <td class="num">{{ kinv.gross_amount }} PLN</td>
+                        <td>
+                          <strong>{{ kinv.invoice_number }}</strong>
+                          <div style="font-size:0.72rem; color:var(--muted);">{{ kinv.ksef_number }}</div>
+                        </td>
+                      </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
             {% else %}
               <p class="empty-chart-note" style="padding:1rem 0;">
-                Połączenie aktywne. Odczyt faktur zakupowych pojawi się po podpięciu klienta API KSeF 2.0.
+                Brak pobranych faktur sprzedażowych. Kliknij „Synchronizuj z KSeF”.
               </p>
             {% endif %}
           </div>
         </div>
-      </section>
-    {% endif %}
-  <section class="bottom-analytics">
+
+        <div class="analytics-card">
+          <h3>Otrzymane (dla Ciebie)</h3>
+          <div id="ksefReceivedBody">
+            {% if ksef_received_invoices %}
+              <div class="scroll-table">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Data</th>
+                      <th>Sprzedawca</th>
+                      <th class="num">Brutto</th>
+                      <th>Nr faktury / KSeF</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {% for kinv in ksef_received_invoices %}
+                      <tr>
+                        <td>{{ kinv.issue_date }}</td>
+                        <td>{{ kinv.counterparty_name }}</td>
+                        <td class="num">{{ kinv.gross_amount }} PLN</td>
+                        <td>
+                          <strong>{{ kinv.invoice_number }}</strong>
+                          <div style="font-size:0.72rem; color:var(--muted);">{{ kinv.ksef_number }}</div>
+                        </td>
+                      </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+            {% else %}
+              <p class="empty-chart-note" style="padding:1rem 0;">
+                Brak pobranych faktur zakupowych. Kliknij „Synchronizuj z KSeF”, aby pobrać nowe dokumenty.
+              </p>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </section>
+  {% endif %}
+
+    <section class="bottom-analytics">
       <h2>Podsumowanie finansowe i wydatki firmy</h2>
       <div class="analytics-grid">
         <div class="analytics-card">
@@ -998,6 +1058,78 @@
             modeButtons.forEach((btn) => {
               btn.addEventListener("click", () => applyViewMode(btn.dataset.mode));
             });
+            const ksefForm = document.getElementById("ksefSyncForm");
+            if (ksefForm) {
+              const ksefBtn = document.getElementById("ksefSyncBtn");
+              const ksefStatus = document.getElementById("ksefStatus");
+
+              function renderKsefTable(items, partyHeader, emptyText) {
+                if (!items.length) {
+                  return `<p class="empty-chart-note" style="padding:1rem 0;">${emptyText}</p>`;
+                }
+                const rows = items.map((k) => `
+                  <tr>
+                    <td>${k.issue_date}</td>
+                    <td>${k.counterparty_name}</td>
+                    <td class="num">${k.gross_amount} PLN</td>
+                    <td>
+                      <strong>${k.invoice_number}</strong>
+                      <div style="font-size:0.72rem; color:var(--muted);">${k.ksef_number}</div>
+                    </td>
+                  </tr>
+                `).join("");
+                return `
+                  <div class="scroll-table">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Data</th>
+                          <th>${partyHeader}</th>
+                          <th class="num">Brutto</th>
+                          <th>Nr faktury / KSeF</th>
+                        </tr>
+                      </thead>
+                      <tbody>${rows}</tbody>
+                    </table>
+                  </div>
+                `;
+              }
+
+              ksefForm.addEventListener("submit", async (e) => {
+                e.preventDefault();
+                ksefBtn.disabled = true;
+                ksefBtn.textContent = "Synchronizuję...";
+                ksefStatus.style.display = "none";
+
+                try {
+                  const resp = await fetch(ksefForm.action, {
+                    method: "POST",
+                    headers: { "X-CSRFToken": ksefForm.querySelector("[name=csrfmiddlewaretoken]").value },
+                  });
+                  const data = await resp.json();
+
+                  ksefStatus.style.display = "block";
+                  ksefStatus.className = data.ok ? "msg" : "msg error";
+                  ksefStatus.textContent = data.ok ? data.message : data.error;
+
+                  if (data.ok) {
+                    document.getElementById("ksefIssuedBody").innerHTML = renderKsefTable(
+                      data.issued, "Nabywca", "Brak pobranych faktur sprzedażowych."
+                    );
+                    document.getElementById("ksefReceivedBody").innerHTML = renderKsefTable(
+                      data.received, "Sprzedawca", "Brak pobranych faktur zakupowych."
+                    );
+                  }
+                } catch (err) {
+                  ksefStatus.style.display = "block";
+                  ksefStatus.className = "msg error";
+                  ksefStatus.textContent = "Błąd połączenia podczas synchronizacji z KSeF.";
+                } finally {
+                  ksefBtn.disabled = false;
+                  ksefBtn.textContent = "↻ Synchronizuj z KSeF";
+                }
+              });
+            }
   </script>
   </body>
 </html>
