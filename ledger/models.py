@@ -63,6 +63,22 @@ class TaxProfile(models.Model):
             ("demo", "Demo (TR)"),
             ("prod", "Produkcyjny (PRD)"),
         ]
+
+
+    SETTLEMENT_PERIOD_CHOICES = [
+            ("monthly", "Miesięcznie (do 20. dnia kolejnego miesiąca)"),
+            ("quarterly", "Kwartalnie (do 20. kwietnia, lipca, października i stycznia)"),
+        ]
+
+
+    settlement_period = models.CharField(
+            max_length=10,
+            choices=SETTLEMENT_PERIOD_CHOICES,
+            default="monthly",
+            verbose_name="Rozliczenie podatku (US)",
+        )
+
+    dashboard_layout = models.JSONField(default=dict, blank=True)
     ksef_env = models.CharField(max_length=10, choices=KSEF_ENV_CHOICES, default="test")
     ksef_token = models.CharField(max_length=512, blank=True)
     ksef_token_expires_at = models.DateField(null=True, blank=True)
@@ -107,6 +123,33 @@ class Invoice(models.Model):
     ksef_reference = models.CharField(max_length=100, blank=True)
     ksef_sent_at = models.DateTimeField(null=True, blank=True)
 
+    SOURCE_CHOICES = [
+            ("manual", "Ręczna"),
+            ("ksef", "KSeF"),
+        ]
+
+    source = models.CharField(max_length=10, choices=SOURCE_CHOICES, default="manual")
+    ksef_xml = models.TextField(blank=True, default="")
+    sale_date = models.DateField(null=True, blank=True, verbose_name="Data sprzedaży")
+    due_date = models.DateField(null=True, blank=True, verbose_name="Termin płatności")
+    payment_method = models.CharField(
+        max_length=30, blank=True, default="Przelew", verbose_name="Forma płatności"
+    )
+    bank_account = models.CharField(
+        max_length=40, blank=True, default="", verbose_name="Numer rachunku bankowego"
+    )
+    currency = models.CharField(
+        max_length=10, blank=True, default="PLN", verbose_name="Waluta"
+    )
+    client_nip = models.CharField(
+        max_length=20, blank=True, default="", verbose_name="NIP nabywcy"
+    )
+    client_address = models.CharField(
+        max_length=255, blank=True, default="", verbose_name="Adres nabywcy"
+    )
+    line_items = models.JSONField(default=list, blank=True, verbose_name="Pozycje faktury")
+    notes = models.TextField(blank=True, default="", verbose_name="Uwagi")
+
     class Meta:
         ordering = ["-issue_date", "-id"]
 
@@ -148,3 +191,68 @@ class Expense(models.Model):
 
     def __str__(self) -> str:
         return f"{self.vendor} ({self.issue_date}) — {self.gross_amount} PLN"
+
+
+
+class TaxParameters(models.Model):
+    year = models.PositiveIntegerField(unique=True)
+    min_wage = models.DecimalField(max_digits=10, decimal_places=2)
+    projected_avg_wage = models.DecimalField(max_digits=10, decimal_places=2)
+    zus_30x_limit = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    tax_free_amount = models.DecimalField(max_digits=10, decimal_places=2, default=30000)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    @property
+    def pref_zus_base(self):
+        return (self.min_wage * Decimal("0.30")).quantize(Decimal("0.01"))
+
+    @property
+    def big_zus_base(self):
+        return (self.projected_avg_wage * Decimal("0.60")).quantize(Decimal("0.01"))
+
+    def __str__(self):
+        return f"Parametry podatkowe {self.year} (min: {self.min_wage} PLN)"
+
+
+
+class KsefInvoice(models.Model):
+    DIRECTION_CHOICES = [
+        ("issued", "Wystawiona (Subject1)"),
+        ("received", "Otrzymana (Subject2)"),
+    ]
+
+    raw_xml = models.TextField(blank=True, default="")
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    direction = models.CharField(max_length=10, choices=DIRECTION_CHOICES)
+    ksef_number = models.CharField(max_length=80)
+    invoice_number = models.CharField(max_length=120, blank=True)
+    issue_date = models.DateField(null=True, blank=True)
+    counterparty_name = models.CharField(max_length=255, blank=True)
+    counterparty_nip = models.CharField(max_length=20, blank=True)
+    gross_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    raw_meta = models.JSONField(default=dict, blank=True)
+    synced_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = ("owner", "ksef_number")
+        ordering = ["-issue_date", "-id"]
+
+    def __str__(self):
+        return f"{self.invoice_number} ({self.ksef_number})"
+
+
+
+class LegalChange(models.Model):
+    eli_id = models.CharField(max_length=120, unique=True)
+    title = models.TextField()
+    effective_date = models.DateField(null=True, blank=True)
+    published_date = models.DateField(null=True, blank=True)
+    status = models.CharField(max_length=120, blank=True)
+    source_url = models.URLField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-effective_date", "-published_date"]
+
+    def __str__(self):
+        return f"{self.eli_id}: {self.title[:60]}"

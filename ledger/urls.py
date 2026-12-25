@@ -1,4 +1,5 @@
 from django.urls import path
+
 from ledger import views
 
 urlpatterns = [
@@ -16,4 +17,11 @@ urlpatterns = [
     path("ksef/settings/", views.update_ksef_settings, name="update_ksef_settings"),
     path("ksef/send/<int:invoice_id>/", views.send_invoice_ksef, name="send_invoice_ksef"),
     path("ksef/sync/", views.sync_ksef, name="sync_ksef"),
+    path("zus/export/<str:doc_type>/", views.export_zus_xml, name="export_zus_xml"),
+    path("invoices/<int:invoice_id>/pdf/", views.download_invoice_pdf, name="download_invoice_pdf"),
+    path("ksef/<int:ksef_invoice_id>/pdf/", views.download_ksef_invoice_pdf, name="download_ksef_invoice_pdf"),
+    path("invoices/<int:invoice_id>/delete/", views.delete_invoice, name="delete_invoice"),
+    path("dashboard/layout/", views.save_dashboard_layout, name="save_dashboard_layout"),
+    path("export/csv/<str:dataset>/", views.export_csv, name="export_csv"),
+    path("ceidg/lookup/", views.lookup_ceidg_json, name="lookup_ceidg_json"),
 ]

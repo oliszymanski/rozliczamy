@@ -93,8 +93,15 @@ def _get_json(url: str, api_token: str) -> dict:
         method="GET",
     )
     try:
-        with urlopen(req, timeout=10) as resp:
-            return json.loads(resp.read().decode("utf-8"))
+        with urlopen(req, timeout=15) as resp:
+            if resp.status == 204:
+                raise CeidgError(
+                    "Nie znaleziono firmy w CEIDG (CEIDG obejmuje tylko JDG; spółki np. Sp. z o.o. są w KRS)."
+                )
+            raw = resp.read().decode("utf-8").strip()
+            if not raw:
+                raise CeidgError("API CEIDG zwróciło pustą odpowiedź dla tego NIP.")
+            return json.loads(raw)
     except HTTPError as exc:
         if exc.code == 401:
             raise CeidgError("Token CEIDG jest nieprawidłowy lub wygasł (błąd 401).") from exc

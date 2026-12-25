@@ -9,31 +9,39 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #0c1017;
-      --surface: rgba(20, 26, 36, 0.85);
-      --surface-solid: #141a24;
+      --bg: #090d14;
+      --bg-elevated: #0f1623;
+      --surface: rgba(18, 25, 38, 0.72);
+      --surface-solid: #121926;
       --text: #f8fafc;
       --text-muted: #94a3b8;
       --accent: #3b82f6;
       --accent-hover: #2563eb;
+      --accent-soft: rgba(59, 130, 246, 0.14);
       --mint: #10b981;
-      --mint-soft: rgba(16, 185, 129, 0.12);
-      --border: rgba(148, 163, 184, 0.16);
-      --glow: rgba(59, 130, 246, 0.18);
+      --mint-soft: rgba(16, 185, 129, 0.13);
+      --border: rgba(148, 163, 184, 0.15);
+      --border-strong: rgba(148, 163, 184, 0.28);
+      --shadow: 0 28px 65px -24px rgba(0, 0, 0, 0.55);
+      --grid-line: rgba(148, 163, 184, 0.045);
     }
 
     body.light-mode {
-      --bg: #f6f7f9;
-      --surface: rgba(255, 255, 255, 0.92);
+      --bg: #f6f8fb;
+      --bg-elevated: #ffffff;
+      --surface: rgba(255, 255, 255, 0.85);
       --surface-solid: #ffffff;
       --text: #0f172a;
-      --text-muted: #526071;
+      --text-muted: #475569;
       --accent: #2563eb;
       --accent-hover: #1d4ed8;
+      --accent-soft: rgba(37, 99, 235, 0.09);
       --mint: #059669;
       --mint-soft: rgba(5, 150, 105, 0.10);
-      --border: rgba(15, 23, 42, 0.10);
-      --glow: rgba(37, 99, 235, 0.10);
+      --border: rgba(15, 23, 42, 0.09);
+      --border-strong: rgba(15, 23, 42, 0.18);
+      --shadow: 0 24px 55px -22px rgba(15, 23, 42, 0.14);
+      --grid-line: rgba(15, 23, 42, 0.04);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -48,15 +56,20 @@
       transition: background-color 0.25s ease, color 0.25s ease;
     }
 
-    /* Delikatny efekt świetlny w tle */
+    /* Subtelne tło z siatką i światłem */
     .ambient-bg {
       position: fixed;
       inset: 0;
       pointer-events: none;
       z-index: 0;
-      background:
-        radial-gradient(650px circle at 15% 10%, var(--glow), transparent 60%),
-        radial-gradient(500px circle at 85% 25%, rgba(16, 185, 129, 0.08), transparent 60%);
+      background-image:
+        radial-gradient(680px circle at 14% 8%, var(--accent-soft), transparent 60%),
+        radial-gradient(560px circle at 88% 22%, var(--mint-soft), transparent 62%),
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+      background-size: auto, auto, 56px 56px, 56px 56px;
+      mask-image: linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,0.4) 75%, transparent 100%);
+      -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,0.4) 75%, transparent 100%);
     }
 
     .page { position: relative; z-index: 1; }
@@ -67,41 +80,57 @@
       position: sticky;
       top: 0;
       z-index: 50;
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      background: color-mix(in srgb, var(--bg) 82%, transparent);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      background: color-mix(in srgb, var(--bg) 78%, transparent);
       border-bottom: 1px solid var(--border);
     }
     .nav-inner {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      height: 72px;
+      height: 74px;
       gap: 1rem;
     }
     .brand {
       display: inline-flex;
       align-items: center;
-      gap: 0.6rem;
+      gap: 0.65rem;
       font-weight: 800;
       font-size: 1.2rem;
-      letter-spacing: -0.02em;
+      letter-spacing: -0.025em;
       color: var(--text);
       text-decoration: none;
     }
     .brand-mark {
-      width: 28px;
-      height: 28px;
-      border-radius: 8px;
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
       background: linear-gradient(135deg, var(--accent), var(--mint));
       display: inline-flex;
       align-items: center;
       justify-content: center;
       color: #fff;
-      font-size: 0.9rem;
+      font-size: 0.95rem;
       font-weight: 800;
+      box-shadow: 0 6px 18px -6px var(--accent);
     }
-    .nav-actions { display: flex; align-items: center; gap: 0.65rem; }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+    }
+    .nav-links a {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: color 0.15s ease;
+    }
+    .nav-links a:hover { color: var(--text); }
+    @media (max-width: 760px) { .nav-links { display: none; } }
+
+    .nav-actions { display: flex; align-items: center; gap: 0.6rem; }
 
     /* Przyciski */
     .btn {
@@ -109,29 +138,33 @@
       align-items: center;
       justify-content: center;
       gap: 0.45rem;
-      padding: 0.58rem 1.15rem;
+      padding: 0.6rem 1.15rem;
       border-radius: 10px;
       font-weight: 600;
-      font-size: 0.92rem;
+      font-size: 0.9rem;
       text-decoration: none;
       cursor: pointer;
       border: 1px solid transparent;
-      transition: transform 0.15s ease, background-color 0.2s ease, border-color 0.2s ease;
+      transition: transform 0.18s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
     }
-    .btn:hover { transform: translateY(-1px); }
+    .btn:hover { transform: translateY(-2px); }
     .btn-primary {
       background: var(--accent);
       color: #fff;
-      box-shadow: 0 10px 24px -10px var(--glow);
+      box-shadow: 0 12px 28px -10px color-mix(in srgb, var(--accent) 65%, transparent);
     }
-    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      box-shadow: 0 16px 32px -10px color-mix(in srgb, var(--accent) 75%, transparent);
+    }
     .btn-ghost {
-      background: transparent;
+      background: var(--surface);
       color: var(--text);
       border-color: var(--border);
+      backdrop-filter: blur(8px);
     }
-    .btn-ghost:hover { border-color: var(--text-muted); }
-    .btn-lg { padding: 0.85rem 1.65rem; font-size: 1rem; border-radius: 12px; }
+    .btn-ghost:hover { border-color: var(--border-strong); }
+    .btn-lg { padding: 0.88rem 1.7rem; font-size: 0.98rem; border-radius: 12px; }
 
     .theme-btn {
       width: 40px;
@@ -145,197 +178,440 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      transition: color 0.15s ease, border-color 0.15s ease;
     }
-    .theme-btn:hover { color: var(--text); border-color: var(--text-muted); }
+    .theme-btn:hover { color: var(--text); border-color: var(--border-strong); }
 
     /* Hero */
     .hero { padding: 5.5rem 0 4.5rem; }
     .hero-grid {
       display: grid;
-      grid-template-columns: 1.1fr 0.9fr;
+      grid-template-columns: 1.08fr 0.92fr;
       gap: 3.5rem;
       align-items: center;
     }
-    @media (max-width: 900px) {
-      .hero { padding: 3.5rem 0 3rem; }
+    @media (max-width: 920px) {
+      .hero { padding: 3.25rem 0 2.75rem; }
       .hero-grid { grid-template-columns: 1fr; text-align: center; gap: 2.5rem; }
       .hero-desc { margin-left: auto; margin-right: auto; }
       .hero-cta, .hero-notes { justify-content: center; }
     }
+
     .eyebrow {
-      display: inline-block;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
       font-size: 0.82rem;
       font-weight: 600;
       color: var(--mint);
       background: var(--mint-soft);
-      padding: 0.35rem 0.85rem;
+      border: 1px solid color-mix(in srgb, var(--mint) 24%, transparent);
+      padding: 0.36rem 0.9rem;
       border-radius: 999px;
       margin-bottom: 1.4rem;
     }
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--mint);
+      box-shadow: 0 0 0 0 color-mix(in srgb, var(--mint) 60%, transparent);
+      animation: pulseDot 2.4s infinite;
+    }
+    @keyframes pulseDot {
+      0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--mint) 55%, transparent); }
+      70% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+
     .hero h1 {
-      font-size: clamp(2.25rem, 4.4vw, 3.35rem);
+      font-size: clamp(2.3rem, 4.6vw, 3.55rem);
       font-weight: 800;
-      letter-spacing: -0.03em;
-      line-height: 1.12;
-      margin-bottom: 1.2rem;
+      letter-spacing: -0.035em;
+      line-height: 1.09;
+      margin-bottom: 1.25rem;
+    }
+    .gradient-text {
+      background: linear-gradient(120deg, var(--accent), var(--mint));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
     }
     .hero-desc {
-      font-size: 1.1rem;
+      font-size: 1.08rem;
       color: var(--text-muted);
       max-width: 520px;
       margin-bottom: 2rem;
     }
-    .hero-cta { display: flex; gap: 0.85rem; flex-wrap: wrap; margin-bottom: 1.6rem; }
+    .hero-cta { display: flex; gap: 0.85rem; flex-wrap: wrap; margin-bottom: 1.65rem; }
     .hero-notes {
       display: flex;
-      gap: 1.25rem;
+      gap: 1.2rem;
       flex-wrap: wrap;
       font-size: 0.86rem;
       color: var(--text-muted);
+      font-weight: 500;
     }
+    .hero-notes span {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    .check-icon { color: var(--mint); font-weight: 800; }
 
-    /* Karta podglądu w Hero — prosty ludzki język */
+    /* Karta podglądu w Hero */
+    .preview-wrap {
+      position: relative;
+      animation: floatCard 7s ease-in-out infinite;
+    }
+    @keyframes floatCard {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-7px); }
+    }
     .preview-card {
       background: var(--surface);
-      backdrop-filter: blur(18px);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
       border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 1.6rem;
-      box-shadow: 0 28px 60px -24px rgba(0, 0, 0, 0.45);
+      border-radius: 22px;
+      padding: 1.65rem;
+      box-shadow: var(--shadow);
     }
     .preview-header {
       display: flex;
       justify-content: space-between;
-      align-items: baseline;
-      margin-bottom: 1.25rem;
+      align-items: center;
+      margin-bottom: 1.2rem;
+      gap: 0.5rem;
     }
-    .preview-header span { font-size: 0.84rem; color: var(--text-muted); }
-    .preview-header strong { font-size: 1.05rem; }
+    .preview-header strong { font-size: 1.02rem; }
+    .preview-badge {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      background: color-mix(in srgb, var(--bg) 60%, transparent);
+      border: 1px solid var(--border);
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+    }
 
     .summary-box {
       background: color-mix(in srgb, var(--bg) 55%, transparent);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 1.1rem 1.2rem;
+      border-radius: 15px;
+      padding: 1.15rem 1.25rem;
       margin-bottom: 1rem;
     }
-    .summary-label { font-size: 0.82rem; color: var(--text-muted); margin-bottom: 0.25rem; }
+    .summary-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.3rem;
+    }
+    .summary-label { font-size: 0.82rem; color: var(--text-muted); font-weight: 500; }
+    .summary-tag {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--mint);
+      background: var(--mint-soft);
+      padding: 0.16rem 0.5rem;
+      border-radius: 999px;
+    }
     .summary-value {
-      font-size: 2rem;
+      font-size: 2.05rem;
       font-weight: 800;
-      letter-spacing: -0.02em;
+      letter-spacing: -0.03em;
       color: var(--mint);
     }
 
-    .mini-list { display: flex; flex-direction: column; gap: 0.6rem; }
+    .mini-bars {
+      display: flex;
+      align-items: flex-end;
+      gap: 6px;
+      height: 36px;
+      margin-top: 0.8rem;
+    }
+    .mini-bar {
+      flex: 1;
+      border-radius: 4px 4px 0 0;
+      background: linear-gradient(180deg, var(--accent), color-mix(in srgb, var(--accent) 25%, transparent));
+      opacity: 0.82;
+    }
+    .mini-bar.active {
+      background: linear-gradient(180deg, var(--mint), color-mix(in srgb, var(--mint) 30%, transparent));
+      opacity: 1;
+    }
+
+    .mini-list { display: flex; flex-direction: column; gap: 0.55rem; }
     .mini-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
       padding: 0.65rem 0.9rem;
-      border-radius: 10px;
+      border-radius: 11px;
       border: 1px solid var(--border);
-      font-size: 0.9rem;
+      background: color-mix(in srgb, var(--bg) 35%, transparent);
+      font-size: 0.88rem;
     }
     .mini-row span { color: var(--text-muted); }
     .mini-row strong { font-weight: 700; }
 
     .best-hint {
       margin-top: 1rem;
-      padding: 0.7rem 0.95rem;
-      border-radius: 10px;
+      padding: 0.72rem 0.95rem;
+      border-radius: 11px;
       background: var(--mint-soft);
+      border: 1px solid color-mix(in srgb, var(--mint) 22%, transparent);
       color: var(--mint);
       font-size: 0.84rem;
       font-weight: 600;
       text-align: center;
     }
 
-    /* Sekcja korzyści */
-    .section { padding: 4.5rem 0; }
+    /* Sekcje */
+    .section { padding: 4.75rem 0; }
     .section-head {
       text-align: center;
-      max-width: 620px;
+      max-width: 640px;
       margin: 0 auto 3rem;
     }
+    .section-kicker {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      margin-bottom: 0.6rem;
+    }
     .section-head h2 {
-      font-size: clamp(1.7rem, 3vw, 2.25rem);
+      font-size: clamp(1.75rem, 3.2vw, 2.35rem);
       font-weight: 800;
       letter-spacing: -0.025em;
-      margin-bottom: 0.6rem;
+      line-height: 1.15;
+      margin-bottom: 0.65rem;
     }
     .section-head p { color: var(--text-muted); font-size: 1.02rem; }
 
+    /* Siatka funkcji */
     .cards-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(245px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
       gap: 1.25rem;
     }
     .feature-card {
       background: var(--surface);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
       border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 1.6rem;
-      transition: transform 0.2s ease, border-color 0.2s ease;
+      border-radius: 18px;
+      padding: 1.7rem;
+      transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
     }
     .feature-card:hover {
-      transform: translateY(-3px);
-      border-color: var(--accent);
+      transform: translateY(-4px);
+      border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+      box-shadow: 0 20px 40px -22px rgba(0, 0, 0, 0.38);
     }
     .icon-box {
-      width: 42px;
-      height: 42px;
-      border-radius: 11px;
-      background: color-mix(in srgb, var(--accent) 14%, transparent);
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: var(--accent-soft);
       color: var(--accent);
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 1.2rem;
-      margin-bottom: 1rem;
+      font-size: 1.25rem;
+      margin-bottom: 1.05rem;
+    }
+    .feature-card.mint .icon-box {
+      background: var(--mint-soft);
+      color: var(--mint);
     }
     .feature-card h3 { font-size: 1.08rem; font-weight: 700; margin-bottom: 0.45rem; }
     .feature-card p { font-size: 0.92rem; color: var(--text-muted); }
 
-    /* Sekcja 3 prostych kroków */
+    /* Sekcja KSeF + automatyzacja */
+    .highlight-split {
+      background: var(--surface);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 2.75rem 2.4rem;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2.5rem;
+      align-items: center;
+    }
+    @media (max-width: 860px) {
+      .highlight-split { grid-template-columns: 1fr; padding: 2rem 1.4rem; }
+    }
+    .highlight-split h2 {
+      font-size: clamp(1.6rem, 3vw, 2.15rem);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.18;
+      margin-bottom: 0.85rem;
+    }
+    .highlight-split p {
+      color: var(--text-muted);
+      font-size: 0.98rem;
+      margin-bottom: 1.3rem;
+    }
+    .benefit-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+      font-size: 0.93rem;
+    }
+    .benefit-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.6rem;
+    }
+    .ksef-preview {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+    .ksef-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.95rem 1.15rem;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: color-mix(in srgb, var(--bg) 55%, transparent);
+      gap: 0.75rem;
+    }
+    .ksef-row-title { font-weight: 700; font-size: 0.92rem; }
+    .ksef-row-sub { font-size: 0.8rem; color: var(--text-muted); }
+    .status-pill {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      white-space: nowrap;
+      background: var(--mint-soft);
+      color: var(--mint);
+    }
+    .status-pill.blue {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    /* 3 kroki */
     .steps-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 1.5rem;
+      gap: 1.35rem;
     }
     .step-card {
-      padding: 1.5rem;
-      border-radius: 16px;
+      padding: 1.7rem;
+      border-radius: 18px;
       border: 1px solid var(--border);
-      background: color-mix(in srgb, var(--surface) 60%, transparent);
+      background: var(--surface);
+      backdrop-filter: blur(10px);
     }
     .step-num {
-      font-size: 0.8rem;
-      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background: var(--accent-soft);
       color: var(--accent);
-      letter-spacing: 0.05em;
-      text-transform: uppercase;
-      margin-bottom: 0.5rem;
-      display: block;
+      font-size: 0.85rem;
+      font-weight: 800;
+      margin-bottom: 1rem;
     }
-    .step-card h3 { font-size: 1.08rem; margin-bottom: 0.4rem; }
+    .step-card h3 { font-size: 1.06rem; font-weight: 700; margin-bottom: 0.4rem; }
     .step-card p { font-size: 0.92rem; color: var(--text-muted); }
+
+    /* Sekcja Enterprise / Spółki */
+    .enterprise-wrap {
+      background: var(--surface);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 2.75rem 2.35rem;
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      gap: 2.5rem;
+      align-items: center;
+    }
+    @media (max-width: 860px) {
+      .enterprise-wrap { grid-template-columns: 1fr; padding: 2rem 1.4rem; }
+    }
+    .enterprise-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 0.32rem 0.78rem;
+      border-radius: 999px;
+      margin-bottom: 1rem;
+    }
+    .enterprise-wrap h2 {
+      font-size: clamp(1.6rem, 3vw, 2.15rem);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.18;
+      margin-bottom: 0.85rem;
+    }
+    .enterprise-wrap p {
+      color: var(--text-muted);
+      font-size: 0.98rem;
+      margin-bottom: 1.4rem;
+    }
+    .entity-pills { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .entity-pill {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text);
+      padding: 0.36rem 0.8rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: color-mix(in srgb, var(--bg) 55%, transparent);
+    }
+    .enterprise-list { display: flex; flex-direction: column; gap: 0.85rem; }
+    .enterprise-item {
+      padding: 1.15rem 1.25rem;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: color-mix(in srgb, var(--bg) 50%, transparent);
+    }
+    .enterprise-item h3 { font-size: 0.98rem; font-weight: 700; margin-bottom: 0.25rem; }
+    .enterprise-item p { font-size: 0.88rem; color: var(--text-muted); margin-bottom: 0; }
 
     /* Dolne CTA */
     .cta-box {
       margin: 2rem 0 4rem;
-      padding: 3.5rem 2rem;
-      border-radius: 22px;
+      padding: 3.75rem 2rem;
+      border-radius: 24px;
       border: 1px solid var(--border);
-      background: var(--surface);
+      background:
+        radial-gradient(500px circle at 50% 0%, var(--accent-soft), transparent 70%),
+        var(--surface);
+      backdrop-filter: blur(16px);
       text-align: center;
     }
-    .cta-box h2 { font-size: clamp(1.55rem, 3vw, 2.1rem); font-weight: 800; margin-bottom: 0.65rem; }
-    .cta-box p { color: var(--text-muted); max-width: 500px; margin: 0 auto 1.8rem; }
+    .cta-box h2 { font-size: clamp(1.65rem, 3.2vw, 2.25rem); font-weight: 800; letter-spacing: -0.025em; margin-bottom: 0.7rem; }
+    .cta-box p { color: var(--text-muted); max-width: 520px; margin: 0 auto 1.9rem; font-size: 1rem; }
 
     footer {
       border-top: 1px solid var(--border);
-      padding: 1.75rem 0 2.5rem;
+      padding: 1.85rem 0 2.5rem;
       font-size: 0.85rem;
       color: var(--text-muted);
       display: flex;
@@ -343,81 +619,82 @@
       flex-wrap: wrap;
       gap: 1rem;
     }
-    /* Sekcja Enterprise / Spółki */
-        .enterprise-wrap {
-          background: var(--surface);
-          border: 1px solid var(--border);
-          border-radius: 22px;
-          padding: 2.75rem 2.25rem;
-          display: grid;
-          grid-template-columns: 1.05fr 1fr;
-          gap: 2.5rem;
-          align-items: center;
-        }
-        @media (max-width: 860px) {
-          .enterprise-wrap { grid-template-columns: 1fr; padding: 2rem 1.4rem; }
-        }
-        .enterprise-tag {
-          display: inline-flex;
-          align-items: center;
-          gap: 0.4rem;
-          font-size: 0.78rem;
-          font-weight: 700;
-          text-transform: uppercase;
-          letter-spacing: 0.06em;
-          color: var(--accent);
-          background: color-mix(in srgb, var(--accent) 14%, transparent);
-          padding: 0.3rem 0.75rem;
-          border-radius: 999px;
-          margin-bottom: 1rem;
-        }
-        .enterprise-wrap h2 {
-          font-size: clamp(1.6rem, 3vw, 2.15rem);
-          font-weight: 800;
-          letter-spacing: -0.025em;
-          line-height: 1.18;
-          margin-bottom: 0.85rem;
-        }
-        .enterprise-wrap p {
-          color: var(--text-muted);
-          font-size: 0.98rem;
-          margin-bottom: 1.4rem;
-        }
-        .entity-pills {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 0.5rem;
-        }
-        .entity-pill {
-          font-size: 0.82rem;
-          font-weight: 600;
-          color: var(--text);
-          padding: 0.35rem 0.75rem;
-          border-radius: 999px;
-          border: 1px solid var(--border);
-          background: color-mix(in srgb, var(--bg) 55%, transparent);
-        }
-        .enterprise-list {
-          display: flex;
-          flex-direction: column;
-          gap: 0.85rem;
-        }
-        .enterprise-item {
-          padding: 1.1rem 1.25rem;
-          border-radius: 14px;
-          border: 1px solid var(--border);
-          background: color-mix(in srgb, var(--bg) 50%, transparent);
-        }
-        .enterprise-item h3 {
-          font-size: 0.98rem;
-          font-weight: 700;
-          margin-bottom: 0.25rem;
-        }
-        .enterprise-item p {
-          font-size: 0.88rem;
-          color: var(--text-muted);
-          margin-bottom: 0;
-        }
+
+    /* Subtelne pojawianie się przy przewijaniu */
+    .reveal {
+      opacity: 0;
+      transform: translateY(22px);
+      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .preview-wrap, .live-dot { animation: none; }
+      .reveal { opacity: 1; transform: none; transition: none; }
+    }
+
+    /* Sekcja planów i nadchodzących funkcji */
+    .plans-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1.25rem;
+      align-items: stretch;
+    }
+    .plan-card {
+      background: var(--surface);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 1.8rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      transition: transform 0.22s ease, border-color 0.22s ease;
+    }
+    .plan-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--border-strong);
+    }
+    .plan-card.featured {
+      border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+      background:
+        radial-gradient(360px circle at 50% 0%, var(--accent-soft), transparent 70%),
+        var(--surface);
+    }
+    .plan-badge {
+      align-self: flex-start;
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 0.28rem 0.7rem;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .plan-badge.mint {
+      background: var(--mint-soft);
+      color: var(--mint);
+    }
+    .plan-card h3 { font-size: 1.25rem; font-weight: 800; }
+    .plan-card .plan-desc { font-size: 0.92rem; color: var(--text-muted); }
+    .plan-features {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+      font-size: 0.9rem;
+      flex: 1;
+    }
+    .plan-features li {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.5rem;
+    }
   </style>
 </head>
 <body>
@@ -430,6 +707,12 @@
           <span class="brand-mark">R</span>
           Rozliczamy
         </a>
+        <div class="nav-links">
+          <a href="#funkcje">Możliwości</a>
+          <a href="#ksef">KSeF i automatyzacja</a>
+          <a href="#jak-to-dziala">Jak to działa</a>
+          <a href="#enterprise">Dla spółek</a>
+        </div>
         <div class="nav-actions">
           <button id="theme-toggle" class="theme-btn" type="button" title="Zmień motyw">☀</button>
           <a href="{% url 'login' %}" class="btn btn-ghost">Zaloguj się</a>
@@ -440,171 +723,292 @@
 
     <header class="hero">
       <div class="container hero-grid">
-        <div>
-          <span class="eyebrow">Stworzone dla polskich JDG • 2026</span>
-          <h1>Koniec z liczeniem podatków na piechotę.</h1>
+        <div class="reveal">
+          <span class="eyebrow"><span class="live-dot"></span>Stworzone dla polskich firm • 2026</span>
+          <h1>Koniec z liczeniem podatków <span class="gradient-text">na piechotę.</span></h1>
           <p class="hero-desc">
-             Upraszczamy rozliczanie twojej firmy - wszystko zgodnie z prawem, bez przyjmowania nowych
-             informacji, którymi nie powinieneś się zajmować. Ty się skup na rozwijaniu, a rozliczanie
-             firmy zostaw nam.
+            Wpisujesz NIP, dodajesz faktury lub pobierasz je prosto z KSeF — a resztę widzisz od razu na jednym ekranie. Bez żargonu, bez arkuszy i bez stresu pod koniec miesiąca.
           </p>
           <div class="hero-cta">
             <a href="{% url 'register' %}" class="btn btn-primary btn-lg">Wypróbuj za darmo →</a>
             <a href="{% url 'login' %}" class="btn btn-ghost btn-lg">Zaloguj się</a>
           </div>
           <div class="hero-notes">
-            <span>✓ Skala, Liniowy i Ryczałt</span>
-            <span>✓ Rozliczanie miesiąc po miesiącu w prosty sposób</span>
-            <span>✓ Wszystko w jednym miejscu</span>
+            <span><span class="check-icon">✓</span> Skala, Liniowy i Ryczałt</span>
+            <span><span class="check-icon">✓</span> Gotowe na KSeF</span>
+            <span><span class="check-icon">✓</span> Dane firmy z samego NIP-u</span>
           </div>
         </div>
 
-        <div class="preview-card" aria-label="Przykładowe podsumowanie miesiąca">
-          <div class="preview-header">
-            <strong>Twój miesiąc w skrócie</strong>
-            <span>Przykład • Przychód 15 000 zł</span>
-          </div>
-
-          <div class="summary-box">
-            <div class="summary-label">Zostaje Ci na rękę</div>
-            <div class="summary-value">11 984,42 zł</div>
-          </div>
-
-          <div class="mini-list">
-            <div class="mini-row">
-              <span>ZUS społeczny i zdrowotna</span>
-              <strong>1 250,58 zł</strong>
+        <div class="preview-wrap reveal">
+          <div class="preview-card" aria-label="Przykładowe podsumowanie miesiąca">
+            <div class="preview-header">
+              <strong>Twój miesiąc w skrócie</strong>
+              <span class="preview-badge">Przykład • 15 000 zł</span>
             </div>
-            <div class="mini-row">
-              <span>Podatek do zapłaty</span>
-              <strong>1 765,00 zł</strong>
-            </div>
-            <div class="mini-row">
-              <span>Zapisane paragony i faktury</span>
-              <strong>6 dokumentów</strong>
-            </div>
-          </div>
 
-          <div class="best-hint">
-            Najbardziej opłaca Ci się teraz: Ryczałt 12%
+            <div class="summary-box">
+              <div class="summary-top">
+                <span class="summary-label">Zostaje Ci na rękę</span>
+                <span class="summary-tag">Wszystko policzone</span>
+              </div>
+              <div class="summary-value">11 984,42 zł</div>
+              <div class="mini-bars" aria-hidden="true">
+                <div class="mini-bar" style="height: 38%;"></div>
+                <div class="mini-bar" style="height: 52%;"></div>
+                <div class="mini-bar" style="height: 46%;"></div>
+                <div class="mini-bar" style="height: 68%;"></div>
+                <div class="mini-bar" style="height: 62%;"></div>
+                <div class="mini-bar" style="height: 82%;"></div>
+                <div class="mini-bar active" style="height: 100%;"></div>
+              </div>
+            </div>
+
+            <div class="mini-list">
+              <div class="mini-row">
+                <span>ZUS społeczny i zdrowotna</span>
+                <strong>1 250,58 zł</strong>
+              </div>
+              <div class="mini-row">
+                <span>Podatek do zapłaty</span>
+                <strong>1 765,00 zł</strong>
+              </div>
+              <div class="mini-row">
+                <span>Faktury z KSeF</span>
+                <strong style="color: var(--mint);">✓ Aktualne</strong>
+              </div>
+            </div>
+
+            <div class="best-hint">
+              Najbardziej opłaca Ci się teraz: Ryczałt 12%
+            </div>
           </div>
         </div>
       </div>
     </header>
 
-    <section class="section">
+    <section class="section" id="funkcje">
       <div class="container">
-        <div class="section-head">
+        <div class="section-head reveal">
+          <span class="section-kicker">Dlaczego Rozliczamy</span>
           <h2>Mniej papierologii, więcej spokoju.</h2>
-          <p>Zaprojektowane tak, żebyś nie musiał być księgowym, żeby dokładnie rozumieć finanse swojej firmy.</p>
+          <p>Zaprojektowane tak, żebyś nie musiał być księgowym, żeby dokładnie wiedzieć, ile zarabiasz i ile odłożyć.</p>
         </div>
 
         <div class="cards-grid">
-          <div class="feature-card">
+          <div class="feature-card reveal">
             <div class="icon-box">⚖</div>
             <h3>Porównanie form opodatkowania</h3>
             <p>Jednym spojrzeniem sprawdzisz, czy na Twoich fakturach i kosztach bardziej opłaca się Skala, Podatek Liniowy czy Ryczałt.</p>
           </div>
 
-          <div class="feature-card">
+          <div class="feature-card mint reveal">
+            <div class="icon-box">⚡</div>
+            <h3>Dane firmy po jednym NIP-ie</h3>
+            <p>Zamiast przepisywać nazwę, REGON, adres i datę startu — wpisujesz NIP, a Rozliczamy uzupełnia profil za Ciebie i podpowiada Twój ZUS.</p>
+          </div>
+
+          <div class="feature-card reveal">
+            <div class="icon-box">📄</div>
+            <h3>KSeF bez logowania się co chwilę</h3>
+            <p>Wystawione i otrzymane faktury z KSeF widzisz na swoim panelu. Jednym kliknięciem sprawdzisz nowe dokumenty bez szukania ich w rządowych panelach.</p>
+          </div>
+
+          <div class="feature-card reveal">
             <div class="icon-box">📅</div>
-            <h3>Przejrzyste rozliczenia miesięczne</h3>
-            <p>Wszystkie 12 miesięcy w jednej tabeli. Od razu wiesz, ile odłożyć w danym miesiącu na ZUS i podatek.</p>
+            <h3>Rozliczenia miesiąc po miesiącu</h3>
+            <p>Wszystkie 12 miesięcy w jednej czytelnej tabeli. Od razu wiesz, ile odłożyć na ZUS i podatek, a ile realnie zostaje dla Ciebie.</p>
           </div>
 
-          <div class="feature-card">
-            <div class="icon-box">🧾</div>
-            <h3>Paragony i faktury pod ręką</h3>
-            <p>Zrób zdjęcie paragonu lub wrzuć PDF faktury. Wszystkie dokumenty czekają na Twoim prywatnym koncie, kiedy ich potrzebujesz.</p>
+          <div class="feature-card mint reveal">
+            <div class="icon-box">📊</div>
+            <h3>Przejrzyste wykresy finansowe</h3>
+            <p>Na bieżąco śledzisz przychody, koszty według kategorii i wynik narastająco w ciągu roku — w prostym widoku albo szczegółowym dla księgowego.</p>
           </div>
 
-          <div class="feature-card">
+          <div class="feature-card reveal">
             <div class="icon-box">🛡</div>
-            <h3>Twoja bezpieczna kopia</h3>
-            <p>W każdej chwili pobierzesz swoje dane jako gotowy plik zapasowy i wgrasz je z powrotem jednym kliknięciem.</p>
+            <h3>Paragony i kopia pod ręką</h3>
+            <p>Wrzucasz zdjęcia paragonów i PDF-y faktur w jedno miejsce. W każdej chwili pobierzesz też pełną kopię swoich danych.</p>
           </div>
         </div>
       </div>
     </section>
 
-    <section class="section">
+    <section class="section" id="ksef">
       <div class="container">
-        <div class="section-head">
-          <h2>Trzy proste kroki</h2>
+        <div class="highlight-split reveal">
+          <div>
+            <span class="section-kicker">Mniej ręcznej roboty</span>
+            <h2>Twoje faktury z KSeF zawsze pod ręką.</h2>
+            <p>
+              Nie musisz pamiętać o osobnym sprawdzaniu portalu podatnika. Wystarczy raz dodać swój klucz dostępu w ustawieniach, aby mieć pełny podgląd dokumentów sprzedażowych i zakupowych.
+            </p>
+            <ul class="benefit-list">
+              <li><span class="check-icon">✓</span> Jedno kliknięcie odświeża listę faktur bez przeładowywania całej strony</li>
+              <li><span class="check-icon">✓</span> Osobny widok na faktury wystawione przez Ciebie i otrzymane od dostawców</li>
+              <li><span class="check-icon">✓</span> Czytelne przypomnienie, kiedy kończy się ważność Twojego dostępu</li>
+              <li><span class="check-icon">✓</span> Przełącznik trybu: prosty na co dzień lub szczegółowy dla księgowego</li>
+            </ul>
+          </div>
+
+          <div class="ksef-preview" aria-label="Przykład widoku faktur z KSeF">
+            <div class="ksef-row">
+              <div>
+                <div class="ksef-row-title">Faktury wystawione (sprzedaż)</div>
+                <div class="ksef-row-sub">FV 25/11/2026 • AXI IMMO GROUP</div>
+              </div>
+              <span class="status-pill">Pobrano</span>
+            </div>
+            <div class="ksef-row">
+              <div>
+                <div class="ksef-row-title">Faktury otrzymane (koszty)</div>
+                <div class="ksef-row-sub">Automatyczna lista od Twoich dostawców</div>
+              </div>
+              <span class="status-pill blue">W jednym miejscu</span>
+            </div>
+            <div class="ksef-row">
+              <div>
+                <div class="ksef-row-title">Status Twojego dostępu</div>
+                <div class="ksef-row-sub">Podgląd daty ważności i szybka aktualizacja</div>
+              </div>
+              <span class="status-pill">Aktywny</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="jak-to-dziala">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="section-kicker">Prosty start</span>
+          <h2>Trzy kroki i masz porządek</h2>
           <p>Bez skomplikowanej konfiguracji i dziesiątek niepotrzebnych zakładek.</p>
         </div>
 
         <div class="steps-grid">
-          <div class="step-card">
-            <span class="step-num">Krok 1</span>
-            <h3>Wybierasz swoją formę i ZUS</h3>
-            <p>Zaznaczasz, czy rozliczasz się na Skali, Liniowym lub Ryczałcie oraz jaki ZUS płacisz.</p>
+          <div class="step-card reveal">
+            <span class="step-num">1</span>
+            <h3>Wpisujesz swój NIP</h3>
+            <p>Uzupełniamy dane firmy, podpowiadamy ZUS i wybierasz formę opodatkowania. Jeśli chcesz, od razu podpinasz KSeF.</p>
           </div>
-          <div class="step-card">
-            <span class="step-num">Krok 2</span>
-            <h3>Wrzucasz faktury i koszty</h3>
-            <p>Dodajesz kwoty oraz zdjęcia paragonów czy potwierdzeń. Resztę liczymy automatycznie.</p>
+          <div class="step-card reveal">
+            <span class="step-num">2</span>
+            <h3>Dodajesz faktury i koszty</h3>
+            <p>Wrzucasz dokumenty ręcznie albo jednym kliknięciem ściągasz je z KSeF. Paragony możesz podpiąć jako zdjęcie lub PDF.</p>
           </div>
-          <div class="step-card">
-            <span class="step-num">Krok 3</span>
+          <div class="step-card reveal">
+            <span class="step-num">3</span>
             <h3>Wiesz dokładnie, na czym stoisz</h3>
-            <p>Na jednym ekranie widzisz zysk netto, podatki za każdy miesiąc i podpowiedź, która forma daje najwięcej.</p>
+            <p>Na jednym ekranie widzisz, ile zostaje na rękę, ile odłożyć na podatki i która forma rozliczeń daje Ci najwięcej.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="plany">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="section-kicker">Co rozwijamy</span>
+          <h2>Więcej spokoju wraz ze wzrostem Twojej firmy.</h2>
+          <p>Podstawowe rozliczenia masz już teraz. Równolegle pracujemy nad nowymi funkcjami, które pomogą Ci zostawiać w firmie jeszcze więcej pieniędzy.</p>
+        </div>
+
+        <div class="plans-grid">
+          <!-- Start -->
+          <div class="plan-card reveal">
+            <span class="plan-badge mint">Dostępne teraz</span>
+            <h3>Start</h3>
+            <p class="plan-desc">Wszystko, czego potrzebujesz, żeby ogarnąć bieżące rozliczenia JDG bez arkuszy.</p>
+            <ul class="plan-features">
+              <li><span class="check-icon">✓</span> Skala, Liniowy i Ryczałt oraz dobór ZUS</li>
+              <li><span class="check-icon">✓</span> Rozliczenia miesięczne i kwartalne</li>
+              <li><span class="check-icon">✓</span> Faktury z KSeF i archiwum paragonów</li>
+              <li><span class="check-icon">✓</span> Porównanie form opodatkowania</li>
+            </ul>
+          </div>
+
+          <!-- Plus -->
+          <div class="plan-card featured reveal">
+            <span class="plan-badge">Wkrótce</span>
+            <h3>Plus</h3>
+            <p class="plan-desc">Dla przedsiębiorców, którzy chcą planować finanse do przodu i płacić tylko tyle, ile muszą.</p>
+            <ul class="plan-features">
+              <li><span class="check-icon">✓</span> Wszystko z planu Start</li>
+              <li><span class="check-icon">✓</span> <strong>Jak oszczędzić na podatkach</strong> — konkretne podpowiedzi dopasowane do Twoich faktur i kosztów</li>
+              <li><span class="check-icon">✓</span> <strong>Prognoza przyszłych faktur</strong> — zobaczysz z wyprzedzeniem, ile wpłynie i ile odłożyć na ZUS oraz podatek</li>
+            </ul>
+          </div>
+
+          <!-- Premium -->
+          <div class="plan-card reveal">
+            <span class="plan-badge">Wkrótce</span>
+            <h3>Premium</h3>
+            <p class="plan-desc">Pełne wsparcie na co dzień — jakbyś miał prywatnego pomocnika od dokumentów pod ręką.</p>
+            <ul class="plan-features">
+              <li><span class="check-icon">✓</span> Wszystko z planu Plus</li>
+              <li><span class="check-icon">✓</span> <strong>Twój prywatny asystent do faktur</strong> — zadajesz zwykłe pytanie, a on pomaga sprawdzić dokumenty, kwoty i zbliżające się terminy</li>
+              <li><span class="check-icon">✓</span> Pełna prywatność — odpowiedzi wyłącznie na podstawie Twoich danych</li>
+            </ul>
           </div>
         </div>
       </div>
     </section>
     <section class="section" id="enterprise">
-          <div class="container">
-            <div class="enterprise-wrap">
-              <div>
-                <span class="enterprise-tag">Rozliczamy dla spółek • Wkrótce</span>
-                <h2>Prowadzisz spółkę? Też o Tobie myślimy.</h2>
-                <p>
-                  Rozbudowujemy Rozliczamy o pełną obsługę spółek kapitałowych i osobowych.
-                  Ten sam prosty widok dla zarządu i konkretne narzędzia dla biura rachunkowego
-                  — bez przesiadania się na przestarzałe systemy.
-                </p>
-                <div class="entity-pills">
-                  <span class="entity-pill">Sp. z o.o.</span>
-                  <span class="entity-pill">S.A.</span>
-                  <span class="entity-pill">P.S.A.</span>
-                  <span class="entity-pill">Sp. k. / S.K.A.</span>
-                  <span class="entity-pill">Sp. j.</span>
-                </div>
-              </div>
-
-              <div class="enterprise-list">
-                <div class="enterprise-item">
-                  <h3>CIT 9%, 19% i Estoński CIT</h3>
-                  <p>Przejrzyste porównanie opodatkowania spółki i planowanie wypłat zysku.</p>
-                </div>
-                <div class="enterprise-item">
-                  <h3>Widok dla zarządu i księgowego</h3>
-                  <p>Proste podsumowanie wyników firmy na co dzień oraz pełne zestawienia, gdy ich potrzebujesz.</p>
-                </div>
-                <div class="enterprise-item">
-                  <h3>Wiele podmiotów w jednym miejscu</h3>
-                  <p>Wygodne przełączanie się między JDG a spółkami z jednego konta.</p>
-                </div>
-              </div>
+      <div class="container">
+        <div class="enterprise-wrap reveal">
+          <div>
+            <span class="enterprise-tag">Rozliczamy dla spółek • Wkrótce</span>
+            <h2>Prowadzisz spółkę? Też o Tobie myślimy.</h2>
+            <p>
+              Rozbudowujemy Rozliczamy o pełną obsługę spółek kapitałowych i osobowych.
+              Ten sam prosty widok dla zarządu i konkretne narzędzia dla biura rachunkowego
+              — bez przesiadania się na przestarzałe systemy.
+            </p>
+            <div class="entity-pills">
+              <span class="entity-pill">Sp. z o.o.</span>
+              <span class="entity-pill">S.A.</span>
+              <span class="entity-pill">P.S.A.</span>
+              <span class="entity-pill">Sp. k. / S.K.A.</span>
+              <span class="entity-pill">Sp. j.</span>
             </div>
           </div>
-        </section>
+
+          <div class="enterprise-list">
+            <div class="enterprise-item">
+              <h3>CIT 9%, 19% i Estoński CIT</h3>
+              <p>Przejrzyste porównanie opodatkowania spółki i planowanie wypłat zysku.</p>
+            </div>
+            <div class="enterprise-item">
+              <h3>Widok dla zarządu i księgowego</h3>
+              <p>Proste podsumowanie wyników firmy na co dzień oraz pełne zestawienia, gdy ich potrzebujesz.</p>
+            </div>
+            <div class="enterprise-item">
+              <h3>Wiele firm w jednym miejscu</h3>
+              <p>Wygodne przełączanie się między JDG a spółkami z jednego konta.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <div class="container">
-      <section class="cta-box">
+      <section class="cta-box reveal">
         <h2>Uporządkuj rozliczenia swojej firmy już dziś.</h2>
         <p>Załóż konto w minutę i sprawdź, ile realnie zostaje Ci z Twoich faktur każdego miesiąca.</p>
-        <a href="{% url 'register' %}" class="btn btn-primary btn-lg">Załóż konto w Rozliczamy</a>
+        <a href="{% url 'register' %}" class="btn btn-primary btn-lg">Załóż konto w Rozliczamy →</a>
       </section>
 
       <footer>
         <span>© 2026 Rozliczamy</span>
-        <span>Proste narzędzie pomocnicze do rozliczania JDG.</span>
+        <span>Proste narzędzie pomocnicze do rozliczania firmy.</span>
       </footer>
     </div>
   </div>
 
   <script>
+    // Motyw jasny / ciemny zsynchronizowany z dashboardem
     const themeBtn = document.getElementById("theme-toggle");
     if (localStorage.getItem("rozliczamy-theme") === "light") {
       document.body.classList.add("light-mode");
@@ -616,6 +1020,21 @@
       themeBtn.textContent = isLight ? "☾" : "☀";
       localStorage.setItem("rozliczamy-theme", isLight ? "light" : "dark");
     });
+
+    // Subtelne pojawianie się sekcji przy przewijaniu
+    const revealEls = document.querySelectorAll(".reveal");
+    if ("IntersectionObserver" in window) {
+      const observer = new IntersectionObserver((entries, obs) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          entry.target.classList.add("visible");
+          obs.unobserve(entry.target);
+        });
+      }, { threshold: 0.12, rootMargin: "0px 0px -30px 0px" });
+      revealEls.forEach((el) => observer.observe(el));
+    } else {
+      revealEls.forEach((el) => el.classList.add("visible"));
+    }
   </script>
 </body>
 </html>

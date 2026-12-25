@@ -18,6 +18,32 @@ KSEF_BASE_URLS = {
     "prod": "https://api.ksef.mf.gov.pl/v2",
 }
 
+def fetch_invoice_xml(
+    env: str,
+    nip: str,
+    ksef_token: str,
+    ksef_number: str,
+) -> str:
+    """Downloads a single FA(2)/FA(3) invoice XML from KSeF 2.0 by its KSeF number."""
+    # Replace `_get_access_token` with the exact auth helper function name in your ksef_client.py
+    access_token = authenticate_ksef_token(env, nip, ksef_token)
+    base_url = KSEF_BASE_URLS.get(env, KSEF_BASE_URLS["prod"])
+    url = f"{base_url}/invoices/ksef/{ksef_number}"
+
+    req = Request(
+        url,
+        headers={
+            "Authorization": f"Bearer {access_token}",
+            "Accept": "application/xml",
+        },
+        method="GET",
+    )
+
+    try:
+        with urlopen(req, timeout=20) as resp:
+            return resp.read().decode("utf-8")
+    except Exception as exc:
+        raise KsefError(f"Nie udało się pobrać XML faktury {ksef_number}: {exc}") from exc
 
 class KsefError(Exception):
     """Raised when KSeF 2.0 authentication or invoice querying fails."""

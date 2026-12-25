@@ -352,55 +352,131 @@
       {% endif %}
 
       <form method="post" enctype="multipart/form-data">
-        {% csrf_token %}
-        <div class="fields-grid">
-          {% for field in form %}
-            {% if field.field.widget.input_type == "checkbox" %}
-              <div class="field checkbox-field">
-                {{ field }}
-                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {% csrf_token %}
+              <div class="fields-grid">
+                {% for field in form %}
+                  {% if field.field.widget.input_type == "checkbox" %}
+                    <div class="field checkbox-field">
+                      {{ field }}
+                      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    </div>
+                  {% else %}
+                    <div class="field">
+                      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                      {{ field }}
+                      {% if field.help_text %}
+                        <div class="field-help">{{ field.help_text }}</div>
+                      {% endif %}
+                      {% if field.errors %}
+                        <ul class="field-error">
+                          {% for error in field.errors %}<li>{{ error }}</li>{% endfor %}
+                        </ul>
+                      {% endif %}
+                    </div>
+                  {% endif %}
+                {% endfor %}
               </div>
-            {% else %}
-              <div class="field">
-                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-                {{ field }}
-                {% if field.help_text %}
-                  <div class="field-help">{{ field.help_text }}</div>
-                {% endif %}
-                {% if field.errors %}
-                  <ul class="field-error">
-                    {% for error in field.errors %}<li>{{ error }}</li>{% endfor %}
-                  </ul>
-                {% endif %}
-              </div>
-            {% endif %}
-          {% endfor %}
-        </div>
 
-        <div class="form-actions">
-          <button type="submit" class="btn btn-primary">Zapisz</button>
-          {% if show_ceidg %}
-            <button type="submit" name="fetch_ceidg" value="1" formnovalidate class="btn btn-ceidg">
-              Pobierz dane z CEIDG
-            </button>
-          {% endif %}
-          <a href="{% url 'dashboard' %}" class="btn btn-cancel">Anuluj</a>
-        </div>
-      </form>
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Zapisz</button>
+                {% if is_invoice_form %}
+                  <button
+                    type="submit"
+                    name="send_ksef"
+                    value="1"
+                    class="btn btn-secondary"
+                    {% if not has_ksef_token %}disabled title="Najpierw dodaj token KSeF w ustawieniach"{% endif %}
+                  >
+                    ↗ Zapisz i wyślij do KSeF
+                  </button>
+                {% endif %}
+                {% if show_ceidg %}
+                  <button type="submit" name="fetch_ceidg" value="1" formnovalidate class="btn btn-ceidg">
+                    Pobierz dane z CEIDG
+                  </button>
+                {% endif %}
+                <a href="{% url 'dashboard' %}" class="btn btn-cancel">Anuluj</a>
+              </div>
+            </form>
     </div>
   </main>
 
   <script>
-    const themeBtn = document.getElementById("theme-toggle");
-    function applyTheme(isLight) {
-      document.body.classList.toggle("light-mode", isLight);
-      themeBtn.textContent = isLight ? "☾" : "☀";
-      localStorage.setItem("rozliczamy-theme", isLight ? "light" : "dark");
-    }
-    applyTheme(localStorage.getItem("rozliczamy-theme") === "light");
-    themeBtn.addEventListener("click", () => {
-      applyTheme(!document.body.classList.contains("light-mode"));
-    });
-  </script>
+      const themeBtn = document.getElementById("theme-toggle");
+      function applyTheme(isLight) {
+        document.body.classList.toggle("light-mode", isLight);
+        themeBtn.textContent = isLight ? "☾" : "☀";
+        localStorage.setItem("rozliczamy-theme", isLight ? "light" : "dark");
+      }
+      applyTheme(localStorage.getItem("rozliczamy-theme") === "light");
+      themeBtn.addEventListener("click", () => {
+        applyTheme(!document.body.classList.contains("light-mode"));
+      });
+    </script>
+
+    {% if is_invoice_form %}
+      <script>
+        (function () {
+          const nipInput = document.querySelector('input[name="client_nip"]');
+          const nameInput = document.querySelector('input[name="client_name"]');
+          const addrInput = document.querySelector('input[name="client_address"]');
+          if (!nipInput) return;
+
+          const wrap = document.createElement("div");
+          wrap.style.display = "flex";
+          wrap.style.gap = "0.5rem";
+          wrap.style.alignItems = "center";
+
+          nipInput.parentNode.insertBefore(wrap, nipInput);
+          wrap.appendChild(nipInput);
+          nipInput.style.flex = "1";
+
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.textContent = "Pobierz z CEIDG";
+          btn.className = "btn btn-ceidg";
+          btn.style.whiteSpace = "nowrap";
+          wrap.appendChild(btn);
+
+          const status = document.createElement("div");
+          status.style.fontSize = "0.82rem";
+          status.style.marginTop = "0.35rem";
+          wrap.parentNode.appendChild(status);
+
+          btn.addEventListener("click", async () => {
+            const nip = nipInput.value.trim();
+            if (!nip) {
+              status.style.color = "#ef4444";
+              status.textContent = "Wpisz najpierw NIP nabywcy.";
+              return;
+            }
+            btn.disabled = true;
+            btn.textContent = "Pobieram...";
+            status.textContent = "";
+
+            try {
+              const resp = await fetch(`{% url 'lookup_ceidg_json' %}?nip=${encodeURIComponent(nip)}`);
+              const data = await resp.json();
+              if (!resp.ok || !data.ok) {
+                status.style.color = "#ef4444";
+                status.textContent = data.error || "Nie udało się pobrać danych z CEIDG.";
+                return;
+              }
+              if (data.nip) nipInput.value = data.nip;
+              if (data.company_name && nameInput) nameInput.value = data.company_name;
+              if (data.address && addrInput) addrInput.value = data.address;
+              status.style.color = "#10b981";
+              status.textContent = `Pobrano dane dla NIP ${data.nip}.`;
+            } catch (err) {
+              status.style.color = "#ef4444";
+              status.textContent = "Błąd połączenia podczas pobierania danych z CEIDG.";
+            } finally {
+              btn.disabled = false;
+              btn.textContent = "Pobierz z CEIDG";
+            }
+          });
+        })();
+      </script>
+    {% endif %}
 </body>
 </html>

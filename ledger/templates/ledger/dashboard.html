@@ -2,490 +2,782 @@
 <html lang="pl">
 <head>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Panel — Rozliczamy</title>
   <style>
-    body { font-family: system-ui, sans-serif; max-width: 1120px; margin: 2rem auto; padding: 0 1rem; color: #1f2937; background: #fff; }
-    header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e5e7eb; padding-bottom: 1rem; margin-bottom: 1.5rem; }
-    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
-    .card { border: 1px solid #e5e7eb; border-radius: 10px; padding: 1rem; background: #f9fafb; }
-    .card h3 { margin: 0 0 0.4rem; font-size: 0.85rem; color: #6b7280; font-weight: 600; }
-    .card .val { font-size: 1.3rem; font-weight: 700; }
-    .actions { display: flex; flex-wrap: wrap; gap: 0.65rem; align-items: center; margin-bottom: 1.75rem; }
-    .btn { padding: 0.5rem 0.9rem; border-radius: 6px; text-decoration: none; font-weight: 600; font-size: 0.88rem; border: 0; cursor: pointer; display: inline-flex; align-items: center; gap: 0.3rem; }
+    :root {
+      --bg: #ffffff;
+      --surface: #f8fafc;
+      --card: #f9fafb;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --table-head: #f3f4f6;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --best-bg: #ecfdf5;
+      --msg-success-bg: #ecfdf5;
+      --msg-success-border: #a7f3d0;
+      --msg-success-text: #065f46;
+      --msg-error-bg: #fef2f2;
+      --msg-error-border: #fecaca;
+      --msg-error-text: #991b1b;
+    }
+
+    body.dark-mode {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --table-head: #0f172a;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.12);
+      --best-bg: rgba(16, 185, 129, 0.15);
+      --msg-success-bg: rgba(16, 185, 129, 0.14);
+      --msg-success-border: rgba(16, 185, 129, 0.35);
+      --msg-success-text: #6ee7b7;
+      --msg-error-bg: rgba(239, 68, 68, 0.14);
+      --msg-error-border: rgba(239, 68, 68, 0.35);
+      --msg-error-text: #fca5a5;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      width: 100%;
+      max-width: 1680px;
+      margin: 0 auto;
+      padding: clamp(1rem, 2.2vw, 2rem) clamp(0.9rem, 3vw, 2.5rem) 3rem;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    /* Sticky Header */
+    .profile-bar {
+      position: sticky;
+      top: 0.75rem;
+      z-index: 60;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+      padding: 1rem 1.35rem;
+      background: var(--surface);
+      background: color-mix(in srgb, var(--surface) 88%, transparent);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 16px;
+      margin-bottom: 1.5rem;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.14);
+    }
+    body:not(.dark-mode) .profile-bar {
+      box-shadow: 0 2px 12px rgba(15, 23, 42, 0.05);
+    }
+    .profile-left {
+      display: flex;
+      align-items: center;
+      gap: 0.9rem;
+      flex-wrap: wrap;
+    }
+    .avatar {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: #2563eb;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 1.1rem;
+      text-transform: uppercase;
+      flex-shrink: 0;
+    }
+    .greeting {
+      font-size: clamp(1.1rem, 1.8vw, 1.3rem);
+      font-weight: 700;
+      margin: 0 0 0.2rem;
+      color: var(--text);
+    }
+    .meta-pills { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+    .meta-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      padding: 0.22rem 0.65rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-decoration: none;
+      background: var(--bg);
+      color: var(--text);
+      transition: background 0.15s, color 0.15s;
+    }
+    .meta-pill.year { background: var(--border); color: var(--text); }
+    .meta-pill:hover { background: var(--accent-soft); color: var(--accent); }
+
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      flex-wrap: wrap;
+    }
+    .mode-switch {
+      display: inline-flex;
+      background: var(--bg);
+      border-radius: 10px;
+      padding: 3px;
+    }
+    .mode-btn {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 0.38rem 0.75rem;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+    .mode-btn.active {
+      background: var(--accent);
+      color: #fff;
+    }
+    .theme-btn,
+    .hamburger-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 0;
+      background: var(--bg);
+      color: var(--text);
+      cursor: pointer;
+      font-size: 1rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s, color 0.15s;
+    }
+    .hamburger-btn { font-size: 1.15rem; }
+    .theme-btn:hover,
+    .hamburger-btn:hover { background: var(--accent-soft); color: var(--accent); }
+
+    /* Messages */
+    .messages { list-style: none; padding: 0; margin: 0 0 1.25rem; }
+    .msg,
+    .messages li {
+      padding: 0.75rem 1rem;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      margin-bottom: 0.75rem;
+      background: var(--msg-success-bg);
+      border: 1px solid var(--msg-success-border);
+      color: var(--msg-success-text);
+    }
+    .msg.error,
+    .messages li.error {
+      background: var(--msg-error-bg);
+      border-color: var(--msg-error-border);
+      color: var(--msg-error-text);
+    }
+
+    /* Buttons */
+    .btn {
+      padding: 0.54rem 0.98rem;
+      border-radius: 10px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.88rem;
+      border: 0;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      transition: transform 0.12s ease, opacity 0.15s ease, background 0.15s ease;
+    }
+    .btn:hover { transform: translateY(-1px); opacity: 0.94; }
     .btn-primary { background: #2563eb; color: #fff; }
-    .btn-secondary { background: #e5e7eb; color: #111827; }
-    .widgets { display: grid; grid-template-columns: 1.45fr 1fr; gap: 1.25rem; margin-bottom: 2rem; }
-    @media (max-width: 860px) { .widgets { grid-template-columns: 1fr; } }
-    .widget { border: 1px solid #e5e7eb; border-radius: 10px; padding: 1rem 1.15rem; background: #fff; }
-    .widget-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; }
-    .widget-header h2 { margin: 0; font-size: 1.05rem; }
-    .expand-btn { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 6px; background: #f3f4f6; color: #374151; text-decoration: none; font-size: 1.05rem; border: 1px solid #e5e7eb; transition: background 0.15s; }
-    .expand-btn:hover { background: #e5e7eb; color: #111827; }
-    .scroll-table { max-height: 270px; overflow-y: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
-    th, td { border-bottom: 1px solid #e5e7eb; padding: 0.5rem 0.45rem; text-align: left; }
-    th { background: #f3f4f6; position: sticky; top: 0; font-weight: 600; }
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+    }
+    .btn-secondary:hover { background: var(--accent-soft); color: var(--accent); }
+    .expand-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background: var(--bg);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 1rem;
+      transition: background 0.15s, color 0.15s;
+    }
+    .expand-btn:hover { background: var(--accent-soft); color: var(--accent); }
+
+    .csv-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.3rem 0.65rem;
+      border-radius: 8px;
+      background: var(--bg);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 0.76rem;
+      font-weight: 600;
+      white-space: nowrap;
+      transition: background 0.15s, color 0.15s;
+    }
+    .csv-btn:hover { background: var(--accent-soft); color: var(--accent); }
+
+    /* KPI cards */
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .card {
+      border-radius: 16px;
+      padding: 1.15rem 1.25rem;
+      background: var(--card);
+      color: var(--text);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+    }
+    body:not(.dark-mode) .card {
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    }
+    .card h3 {
+      margin: 0 0 0.45rem;
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .card .val {
+      font-size: clamp(1.25rem, 1.8vw, 1.5rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    /* Actions bar */
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      align-items: center;
+      margin-bottom: 1.25rem;
+    }
+    .import-form {
+      display: inline-flex;
+      gap: 0.5rem;
+      align-items: center;
+      background: var(--card);
+      padding: 0.3rem 0.35rem 0.3rem 0.7rem;
+      border-radius: 12px;
+      flex-wrap: wrap;
+    }
+    .import-form input[type="file"] {
+      font-size: 0.8rem;
+      color: var(--muted);
+      max-width: 210px;
+    }
+
+    /* Main responsive layout spacing */
+    .section-block {
+      margin-top: 1.6rem;
+    }
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+    .section-head h2 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    /* Collapsible charts drawer */
+    .charts-panel {
+      display: none;
+      grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+      gap: 1.25rem;
+      margin-bottom: 1.6rem;
+    }
+    .charts-panel.open { display: grid; }
+    @media (max-width: 960px) { .charts-panel { grid-template-columns: 1fr; } }
+
+    /* Toolbar holding Charts toggle + Edit/Save Layout button */
+    .toolbar-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      margin-bottom: 1.25rem;
+    }
+    .layout-controls {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .layout-btn-active {
+      background: #2563eb !important;
+      color: #fff !important;
+    }
+
+    /* Editable 2-column grid */
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.35rem;
+      align-items: start;
+    }
+    .dashboard-grid .section-block,
+    .dashboard-grid .bottom-analytics {
+      margin-top: 0;
+    }
+    .dash-item {
+      grid-column: 1 / -1;
+      position: relative;
+      transition: opacity 0.18s ease, box-shadow 0.18s ease;
+    }
+    .dash-item.width-half {
+      grid-column: span 1;
+    }
+    @media (max-width: 960px) {
+      .dashboard-grid { grid-template-columns: 1fr; }
+      .dash-item.width-half { grid-column: 1 / -1; }
+    }
+
+    /* Edit bar only visible when layout edit mode is ON */
+    .dash-edit-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.75rem;
+      padding: 0.35rem 0.6rem;
+      border-radius: 10px;
+      background: var(--bg);
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+    body.layout-editing .dash-edit-bar {
+      display: flex;
+    }
+    body.layout-editing .dash-item {
+      outline: 1.5px dashed var(--accent);
+      outline-offset: 2px;
+    }
+    body.layout-editing .dash-item.is-dragging {
+      opacity: 0.45;
+    }
+    .dash-edit-actions {
+      display: flex;
+      gap: 0.3rem;
+      flex-wrap: wrap;
+    }
+    .dash-mini-btn {
+      border: 0;
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 6px;
+      padding: 0.22rem 0.48rem;
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .dash-mini-btn:hover { background: var(--accent-soft); color: var(--accent); }
+    .drag-handle {
+      cursor: grab;
+      font-weight: 700;
+      user-select: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+    .drag-handle:active { cursor: grabbing; }
+
+    /* Hidden cards stay invisible normally, dimmed during edit mode */
+    body:not(.layout-editing) .dash-item.dash-hidden {
+      display: none !important;
+    }
+    body.layout-editing .dash-item.dash-hidden {
+      opacity: 0.42;
+      outline-style: dotted;
+    }
+
+    /* "More options" dropdown menu (fixed-positioned via JS so tables never clip it) */
+    .more-menu-wrap { display: inline-block; }
+    .more-menu-btn {
+      border: 0;
+      background: var(--bg);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 0.28rem 0.65rem;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+    .more-menu-btn:hover { background: var(--accent-soft); color: var(--accent); }
+    .more-menu-dropdown {
+      display: none;
+      position: fixed;
+      z-index: 80;
+      min-width: 195px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.35rem;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+    }
+    .more-menu-dropdown.open { display: flex; flex-direction: column; gap: 2px; }
+    .menu-item {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      width: 100%;
+      padding: 0.48rem 0.7rem;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 500;
+      text-align: left;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .menu-item:hover { background: var(--accent-soft); color: var(--accent); }
+    .menu-item.danger { color: #ef4444; }
+    .menu-item.danger:hover { background: rgba(239, 68, 68, 0.14); color: #ef4444; }
+
+    /* Shared friendly surface card */
+    .widget,
+    .chart-box,
+    .analytics-card,
+    .panel-card {
+      border-radius: 16px;
+      padding: 1.25rem 1.35rem;
+      background: var(--card);
+      color: var(--text);
+      min-width: 0;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.1);
+    }
+    body:not(.dark-mode) .widget,
+    body:not(.dark-mode) .chart-box,
+    body:not(.dark-mode) .analytics-card,
+    body:not(.dark-mode) .panel-card {
+      box-shadow: 0 2px 12px rgba(15, 23, 42, 0.045);
+    }
+
+    .widget-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 0.9rem;
+    }
+    .widget-header h2 { margin: 0; font-size: 1.06rem; }
+    .chart-box h3,
+    .analytics-card h3 {
+      margin: 0 0 0.85rem;
+      font-size: 0.96rem;
+      color: var(--text);
+    }
+    .chart-canvas-wrap { position: relative; height: 250px; width: 100%; }
+
+    .analytics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+      gap: 1.25rem;
+    }
+    .bottom-analytics {
+      margin-top: 2rem;
+    }
+    .bottom-analytics h2 {
+      margin: 0 0 1rem;
+      font-size: 1.15rem;
+      color: var(--text);
+    }
+
+    /* Friendly borderless tables */
+    .scroll-table {
+      max-height: 310px;
+      overflow: auto;
+      border-radius: 12px;
+    }
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border-radius: 12px;
+    }
+    table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0 4px;
+      font-size: 0.88rem;
+    }
+    thead th {
+      background: var(--table-head);
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      padding: 0.6rem 0.75rem;
+      text-align: left;
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+    thead th:first-child { border-radius: 10px 0 0 10px; }
+    thead th:last-child { border-radius: 0 10px 10px 0; }
+    tbody td {
+      padding: 0.65rem 0.75rem;
+      text-align: left;
+      vertical-align: middle;
+      background: transparent;
+      transition: background 0.14s ease;
+    }
+    tbody tr:hover td {
+      background: var(--accent-soft);
+    }
+    tbody tr:hover td:first-child { border-radius: 10px 0 0 10px; }
+    tbody tr:hover td:last-child { border-radius: 0 10px 10px 0; }
     .num { text-align: right; white-space: nowrap; }
-    .best { background: #ecfdf5; font-weight: 600; }
+    .best td { background: var(--best-bg); font-weight: 600; }
+    .best td:first-child { border-radius: 10px 0 0 10px; }
+    .best td:last-child { border-radius: 0 10px 10px 0; }
     .pos { color: #15803d; font-weight: 600; }
     .neg { color: #b91c1c; font-weight: 600; }
-    .messages { list-style: none; padding: 0; }
-    .msg,
-        .messages li {
-          padding: 0.7rem 1rem;
-          border-radius: 10px;
-          font-size: 0.9rem;
-          font-weight: 500;
-          margin-bottom: 1rem;
-          background: var(--msg-success-bg);
-          border: 1px solid var(--msg-success-border);
-          color: var(--msg-success-text);
-        }
 
-        .msg.error,
-        .messages li.error {
-          background: var(--msg-error-bg);
-          border-color: var(--msg-error-border);
-          color: var(--msg-error-text);
-        }
-    /* User-friendly profile header */
-        .profile-bar {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          flex-wrap: wrap;
-          gap: 1rem;
-          padding: 1rem 1.25rem;
-          background: #f8fafc;
-          border: 1px solid #e2e8f0;
-          border-radius: 12px;
-          margin-bottom: 1.5rem;
-        }
-        .profile-left {
-          display: flex;
-          align-items: center;
-          gap: 0.9rem;
-          flex-wrap: wrap;
-        }
-        .avatar {
-          width: 44px;
-          height: 44px;
-          border-radius: 50%;
-          background: #2563eb;
-          color: #fff;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          font-weight: 700;
-          font-size: 1.1rem;
-          text-transform: uppercase;
-          flex-shrink: 0;
-        }
-        .greeting { font-size: 1.2rem; font-weight: 700; margin: 0 0 0.25rem; color: #0f172a; }
-        .meta-pills { display: flex; flex-wrap: wrap; gap: 0.45rem; }
-        .meta-pill {
-          display: inline-flex;
-          align-items: center;
-          gap: 0.3rem;
-          padding: 0.25rem 0.65rem;
-          border-radius: 999px;
-          font-size: 0.78rem;
-          font-weight: 600;
-          text-decoration: none;
-          border: 1px solid #cbd5e1;
-          background: #fff;
-          color: #334155;
-          transition: border-color 0.15s, background 0.15s;
-        }
-        .meta-pill:hover { border-color: #2563eb; background: #eff6ff; color: #1d4ed8; }
-        .meta-pill.year { background: #e2e8f0; border-color: transparent; color: #1e293b; }
+    .empty-chart-note {
+      color: var(--muted);
+      font-size: 0.88rem;
+      padding: 2rem 0;
+      text-align: center;
+      margin: 0;
+    }
 
-        /* Collapsible charts drawer */
-        .charts-toggle-wrap { margin-bottom: 1.25rem; }
-        .charts-panel {
-          display: none;
-          grid-template-columns: 1.6fr 1fr;
-          gap: 1.25rem;
-          margin-bottom: 1.75rem;
-        }
-        .charts-panel.open { display: grid; }
-        @media (max-width: 860px) { .charts-panel { grid-template-columns: 1fr; } }
-        .chart-box {
-          border: 1px solid #e5e7eb;
-          border-radius: 10px;
-          padding: 1rem 1.15rem;
-          background: #fff;
-        }
-        .chart-box h3 { margin: 0 0 0.75rem; font-size: 0.95rem; color: #334155; }
-        .chart-canvas-wrap { position: relative; height: 240px; width: 100%; }
-        .bottom-analytics {
-              margin-top: 2.5rem;
-              padding-top: 1.5rem;
-              border-top: 1px solid #e5e7eb;
-            }
-            .bottom-analytics h2 {
-              margin: 0 0 1rem;
-              font-size: 1.15rem;
-              color: #111827;
-            }
-            .analytics-grid {
-              display: grid;
-              grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-              gap: 1.25rem;
-              margin-bottom: 1.5rem;
-            }
-            .analytics-card {
-              border: 1px solid #e5e7eb;
-              border-radius: 10px;
-              padding: 1rem 1.15rem;
-              background: #fff;
-            }
-            .analytics-card h3 {
-              margin: 0 0 0.75rem;
-              font-size: 0.95rem;
-              color: #334155;
-            }
-            .empty-chart-note {
-              color: #6b7280;
-              font-size: 0.88rem;
-              padding: 2rem 0;
-              text-align: center;
-            }
-            :root {
-                  --bg: #ffffff;
-                  --surface: #f8fafc;
-                  --card: #f9fafb;
-                  --text: #1f2937;
-                  --muted: #6b7280;
-                  --border: #e5e7eb;
-                  --table-head: #f3f4f6;
-                  --accent: #2563eb;
-                  --accent-soft: #eff6ff;
-                  --best-bg: #ecfdf5;
-                  --msg-success-bg: #ecfdf5;
-                  --msg-success-border: #a7f3d0;
-                  --msg-success-text: #065f46;
-                  --msg-error-bg: #fef2f2;
-                  --msg-error-border: #fecaca;
-                  --msg-error-text: #991b1b;
-                }
+    /* Hide accountant-only elements in Simple Mode */
+    body.simple-mode .acc-only {
+      display: none !important;
+    }
+    body:not(.simple-mode) .simple-only {
+      display: none !important;
+    }
 
-                body.dark-mode {
-                  --bg: #0f172a;
-                  --surface: #1e293b;
-                  --card: #1e293b;
-                  --text: #f8fafc;
-                  --muted: #94a3b8;
-                  --border: #334155;
-                  --table-head: #0f172a;
-                  --accent: #38bdf8;
-                  --accent-soft: rgba(56, 189, 248, 0.12);
-                  --best-bg: rgba(16, 185, 129, 0.15);
-                  --msg-success-bg: rgba(16, 185, 129, 0.14);
-                  --msg-success-border: rgba(16, 185, 129, 0.35);
-                  --msg-success-text: #6ee7b7;
-                  --msg-error-bg: rgba(239, 68, 68, 0.14);
-                  --msg-error-border: rgba(239, 68, 68, 0.35);
-                  --msg-error-text: #fca5a5;
-                }
+    /* Sidebar Drawer */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.55);
+      backdrop-filter: blur(2px);
+      z-index: 90;
+      display: none;
+    }
+    .drawer-backdrop.open { display: block; }
 
-                body {
-                  background: var(--bg);
-                  color: var(--text);
-                  transition: background 0.2s ease, color 0.2s ease;
-                }
-                .profile-bar {
-                  background: var(--surface);
-                  border-color: var(--border);
-                }
-                .greeting, .bottom-analytics h2, .chart-box h3, .analytics-card h3 {
-                  color: var(--text);
-                }
-                .card, .widget, .chart-box, .analytics-card {
-                  background: var(--card);
-                  border-color: var(--border);
-                  color: var(--text);
-                }
-                .card h3, .empty-chart-note { color: var(--muted); }
-                th { background: var(--table-head); color: var(--text); }
-                th, td { border-color: var(--border); }
-                .best { background: var(--best-bg); }
-                .btn-secondary {
-                  background: var(--surface);
-                  color: var(--text);
-                  border: 1px solid var(--border);
-                }
-                .meta-pill {
-                  background: var(--bg);
-                  color: var(--text);
-                  border-color: var(--border);
-                }
-                .meta-pill.year { background: var(--border); color: var(--text); }
-                .meta-pill:hover { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+    .settings-drawer {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: min(390px, 92vw);
+      background: var(--card);
+      z-index: 100;
+      transform: translateX(-100%);
+      transition: transform 0.24s ease;
+      display: flex;
+      flex-direction: column;
+      padding: 1.25rem;
+      overflow-y: auto;
+      box-shadow: 12px 0 40px rgba(0, 0, 0, 0.28);
+    }
+    .settings-drawer.open { transform: translateX(0); }
 
-                /* Header control cluster */
-                .header-controls {
-                  display: flex;
-                  align-items: center;
-                  gap: 0.5rem;
-                  flex-wrap: wrap;
-                }
-                .mode-switch {
-                  display: inline-flex;
-                  background: var(--bg);
-                  border: 1px solid var(--border);
-                  border-radius: 8px;
-                  padding: 2px;
-                }
-                .mode-btn {
-                  border: 0;
-                  background: transparent;
-                  color: var(--muted);
-                  font-size: 0.8rem;
-                  font-weight: 600;
-                  padding: 0.35rem 0.65rem;
-                  border-radius: 6px;
-                  cursor: pointer;
-                }
-                .mode-btn.active {
-                  background: var(--accent);
-                  color: #fff;
-                }
-                .theme-btn {
-                  width: 34px;
-                  height: 34px;
-                  border-radius: 8px;
-                  border: 1px solid var(--border);
-                  background: var(--bg);
-                  color: var(--text);
-                  cursor: pointer;
-                  font-size: 0.95rem;
-                  display: inline-flex;
-                  align-items: center;
-                  justify-content: center;
-                }
+    .drawer-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+    }
+    .drawer-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.35rem;
+      background: var(--bg);
+      border-radius: 10px;
+      padding: 3px;
+      margin-bottom: 1.25rem;
+    }
+    .drawer-tab {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.88rem;
+      padding: 0.45rem;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+    .drawer-tab.active { background: var(--accent); color: #fff; }
+    .drawer-panel { display: none; }
+    .drawer-panel.active { display: block; }
 
-                /* Hide accountant-only elements in Simple Mode */
-                body.simple-mode .acc-only {
-                  display: none !important;
-                }
-                /* Hide simple-only labels in Accountant Mode */
-                body:not(.simple-mode) .simple-only {
-                  display: none !important;
-                }
-                .hamburger-btn {
-                  width: 38px;
-                  height: 38px;
-                  border-radius: 10px;
-                  border: 1px solid var(--border);
-                  background: var(--bg);
-                  color: var(--text);
-                  font-size: 1.15rem;
-                  cursor: pointer;
-                  display: inline-flex;
-                  align-items: center;
-                  justify-content: center;
-               }
-               .hamburger-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .drawer-field { margin-bottom: 0.85rem; }
+    .drawer-field label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 0.3rem;
+    }
+    .drawer-field input,
+    .drawer-field select {
+      width: 100%;
+      padding: 0.58rem 0.75rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.9rem;
+    }
+    .drawer-field input:disabled,
+    .drawer-field input[readonly] {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    .expiry-pill {
+      padding: 0.65rem 0.85rem;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      margin-bottom: 0.95rem;
+      background: var(--bg);
+    }
+    .expiry-pill.warn { color: #f59e0b; border: 1px solid #f59e0b; }
+    .expiry-pill.expired { color: #ef4444; border: 1px solid #ef4444; }
+    .expiry-pill.ok { color: #10b981; border: 1px solid #10b981; }
 
-               .drawer-backdrop {
-                  position: fixed;
-                  inset: 0;
-                  background: rgba(2, 6, 23, 0.55);
-                  backdrop-filter: blur(2px);
-                  z-index: 90;
-                  display: none;
-               }
-               .drawer-backdrop.open { display: block; }
-
-               .settings-drawer {
-                  box-sizing: border-box;
-                  position: fixed;
-                  top: 0;
-                  left: 0;
-                  bottom: 0;
-                  width: min(390px, 92vw);
-                  background: var(--card);
-                  border-right: 1px solid var(--border);
-                  z-index: 100;
-                  transform: translateX(-100%);
-                  transition: transform 0.24s ease;
-                  display: flex;
-                  flex-direction: column;
-                  padding: 1.25rem;
-                  overflow-y: auto;
-               }
-               .settings-drawer.open { transform: translateX(0); }
-
-               .drawer-head {
-                  display: flex;
-                  justify-content: space-between;
-                  align-items: center;
-                  margin-bottom: 1rem;
-               }
-               .drawer-tabs {
-                  display: grid;
-                  grid-template-columns: 1fr 1fr;
-                  gap: 0.35rem;
-                  background: var(--bg);
-                  border: 1px solid var(--border);
-                  border-radius: 10px;
-                  padding: 3px;
-                  margin-bottom: 1.25rem;
-               }
-               .drawer-tab {
-                  border: 0;
-                  background: transparent;
-                  color: var(--muted);
-                  font-weight: 600;
-                  font-size: 0.88rem;
-                  padding: 0.45rem;
-                  border-radius: 7px;
-                  cursor: pointer;
-               }
-               .drawer-tab.active { background: var(--accent); color: #fff; }
-
-               .drawer-panel { display: none; }
-               .drawer-panel.active { display: block; }
-
-               .drawer-field { margin-bottom: 0.85rem; }
-               .drawer-field label {
-                  display: block;
-                  font-size: 0.8rem;
-                  font-weight: 600;
-                  color: var(--muted);
-                  margin-bottom: 0.3rem;
-               }
-               .drawer-field input,
-               .drawer-field select {
-                 box-sizing: border-box;
-                 width: 100%;
-                 padding: 0.58rem 0.75rem;
-                 border-radius: 8px;
-                 border: 1px solid var(--border);
-                 background: var(--bg);
-                 color: var(--text);
-                 font-size: 0.9rem;
-               }
-               .drawer-field input,
-               .drawer-field select {
-                  width: 100%;
-                  padding: 0.58rem 0.75rem;
-                  border-radius: 8px;
-                  border: 1px solid var(--border);
-                  background: var(--bg);
-                  color: var(--text);
-                  font-size: 0.9rem;
-               }
-               .drawer-field input:disabled,
-               .drawer-field input[readonly] {
-                  opacity: 0.6;
-                  cursor: not-allowed;
-               }
-               .expiry-pill {
-                  padding: 0.6rem 0.8rem;
-                  border-radius: 8px;
-                  font-size: 0.84rem;
-                  margin-bottom: 0.95rem;
-                  border: 1px solid var(--border);
-                  background: var(--surface);
-               }
-               .expiry-pill.warn { border-color: #f59e0b; color: #f59e0b; }
-               .expiry-pill.expired { border-color: #ef4444; color: #ef4444; }
-               .expiry-pill.ok { border-color: #10b981; color: #10b981; }
-    </style>
+    /* Small-screen tightening */
+    @media (max-width: 640px) {
+      .profile-bar { padding: 0.9rem 1rem; }
+      .widget, .chart-box, .analytics-card, .panel-card { padding: 1rem; }
+      .cards { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+    }
+  </style>
 </head>
 <body>
-<header class="profile-bar">
-       <div class="profile-left">
-        <button type="button" id="openDrawerBtn" class="hamburger-btn" title="Ustawienia firmy i KSeF">☰</button>
-          <div class="avatar">{{ user.username|slice:":1" }}</div>
-         <div>
-           <h1 class="greeting">Cześć, {{ user.username }} </h1>
-           <div class="meta-pills">
-             <span class="meta-pill year">Rok {{ profile.tax_year }}</span>
-             <a href="{% url 'edit_profile' %}" class="meta-pill" title="Zmień formę opodatkowania">
-               Forma: {{ profile.get_tax_form_display }}
-             </a>
-             <a href="{% url 'edit_profile' %}" class="meta-pill" title="Zmień rodzaj ZUS">
-               ZUS: {{ profile.get_zus_regime_display }}
-             </a>
-           </div>
-         </div>
-       </div>
-       <div class="header-controls">
-         <div class="mode-switch" role="group" aria-label="Tryb widoku">
-            <button type="button" class="mode-btn" data-mode="simple">Prosty</button>
-            <button type="button" class="mode-btn" data-mode="accountant">Księgowy</button>
-         </div>
-         <button type="button" id="theme-toggle" class="theme-btn" title="Zmień motyw">☾</button>
-         <form method="post" action="{% url 'logout' %}">
-         {% csrf_token %}
-         <button type="submit" class="btn btn-secondary">Wyloguj</button>
-         </form>
+  <header class="profile-bar">
+    <div class="profile-left">
+      <button type="button" id="openDrawerBtn" class="hamburger-btn" title="Ustawienia firmy i KSeF">☰</button>
+      <div class="avatar">{{ user.username|slice:":1" }}</div>
+      <div>
+        <h1 class="greeting">Cześć, {{ user.username }}</h1>
+        <div class="meta-pills">
+          <form method="get" style="margin:0;">
+            <select name="year" onchange="this.form.submit()" class="meta-pill year" style="border:0; cursor:pointer;">
+              <option value="2025" {% if profile.tax_year == 2025 %}selected{% endif %}>Rok 2025</option>
+              <option value="2026" {% if profile.tax_year == 2026 %}selected{% endif %}>Rok 2026</option>
+              <option value="2027" {% if profile.tax_year == 2027 %}selected{% endif %}>Rok 2027</option>
+            </select>
+          </form>
+        </div>
       </div>
-     </header>
-     <div id="drawerBackdrop" class="drawer-backdrop"></div>
-       <aside id="settingsDrawer" class="settings-drawer" aria-label="Ustawienia">
-         <div class="drawer-head">
-           <h2 style="margin:0; font-size:1.1rem;">Ustawienia konta</h2>
-           <button type="button" id="closeDrawerBtn" class="hamburger-btn" aria-label="Zamknij">✕</button>
-         </div>
+    </div>
+    <div class="header-controls">
+      <div class="mode-switch" role="group" aria-label="Tryb widoku">
+        <button type="button" class="mode-btn" data-mode="simple">Prosty</button>
+        <button type="button" class="mode-btn" data-mode="accountant">Księgowy</button>
+      </div>
+      <button type="button" id="theme-toggle" class="theme-btn" title="Zmień motyw">☾</button>
+      <form method="post" action="{% url 'logout' %}" style="margin:0;">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-secondary">Wyloguj</button>
+      </form>
+    </div>
+  </header>
 
-         <div class="drawer-tabs">
-           <button type="button" class="drawer-tab active" data-tab="profile">Profil</button>
-           <button type="button" class="drawer-tab" data-tab="ksef">KSeF</button>
-         </div>
+  <div id="drawerBackdrop" class="drawer-backdrop"></div>
+  <aside id="settingsDrawer" class="settings-drawer" aria-label="Ustawienia">
+    <div class="drawer-head">
+      <h2 style="margin:0; font-size:1.1rem;">Ustawienia konta</h2>
+      <button type="button" id="closeDrawerBtn" class="hamburger-btn" aria-label="Zamknij">✕</button>
+    </div>
 
-         <!-- Tab 1: Profil -->
-         <div id="tab-profile" class="drawer-panel active">
-           <form method="post" action="{% url 'update_profile_sidebar' %}">
-             {% csrf_token %}
-             {% for field in sidebar_profile_form %}
-               <div class="drawer-field">
-                 <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-                 {{ field }}
-                 {% if field.name == "default_ryczalt_rate" %}
-                   <small id="ryczaltHint" style="color:var(--muted); font-size:0.75rem;">
-                     Edytowalne tylko dla ryczałtu.
-                   </small>
-                 {% endif %}
-               </div>
-             {% endfor %}
-             <button type="submit" class="btn btn-primary" style="width:100%;">Zapisz profil</button>
-           </form>
-         </div>
+    <div class="drawer-tabs">
+      <button type="button" class="drawer-tab active" data-tab="profile">Profil</button>
+      <button type="button" class="drawer-tab" data-tab="ksef">KSeF</button>
+    </div>
 
-         <!-- Tab 2: KSeF -->
-         <div id="tab-ksef" class="drawer-panel">
-           {% if profile.ksef_token %}
-             {% if ksef_days_left is not None %}
-               {% if ksef_days_left < 0 %}
-                 <div class="expiry-pill expired">Token KSeF wygasł {{ profile.ksef_token_expires_at|date:"d-m-Y" }}.</div>
-               {% elif ksef_days_left <= 14 %}
-                 <div class="expiry-pill warn">Token KSeF wygasa za {{ ksef_days_left }} dni ({{ profile.ksef_token_expires_at|date:"d-m-Y" }}).</div>
-               {% else %}
-                 <div class="expiry-pill ok">Token KSeF ważny jeszcze {{ ksef_days_left }} dni (do {{ profile.ksef_token_expires_at|date:"d-m-Y" }}).</div>
-               {% endif %}
-             {% else %}
-               <div class="expiry-pill">Token zapisany. Ustaw datę ważności poniżej, aby widzieć odliczanie.</div>
-             {% endif %}
-           {% else %}
-             <div class="expiry-pill">Brak tokenu KSeF — wklej go poniżej, aby włączyć podgląd i wysyłkę faktur.</div>
-           {% endif %}
+    <!-- Tab 1: Profil -->
+    <div id="tab-profile" class="drawer-panel active">
+      <form method="post" action="{% url 'update_profile_sidebar' %}">
+        {% csrf_token %}
+        {% for field in sidebar_profile_form %}
+          <div class="drawer-field">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if field.name == "default_ryczalt_rate" %}
+              <small id="ryczaltHint" style="color:var(--muted); font-size:0.75rem;">
+                Edytowalne tylko dla ryczałtu.
+              </small>
+            {% endif %}
+          </div>
+        {% endfor %}
+        <button type="submit" class="btn btn-primary" style="width:100%;">Zapisz profil</button>
+      </form>
+    </div>
 
-           <form method="post" action="{% url 'update_ksef_settings' %}">
-             {% csrf_token %}
-             {% for field in ksef_settings_form %}
-               <div class="drawer-field">
-                 <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-                 {{ field }}
-               </div>
-             {% endfor %}
-             <button type="submit" class="btn btn-primary" style="width:100%;">Zapisz ustawienia KSeF</button>
-           </form>
-         </div>
-       </aside>
+    <!-- Tab 2: KSeF -->
+    <div id="tab-ksef" class="drawer-panel">
+      {% if profile.ksef_token %}
+        {% if ksef_days_left is not None %}
+          {% if ksef_days_left < 0 %}
+            <div class="expiry-pill expired">Token KSeF wygasł {{ profile.ksef_token_expires_at|date:"d-m-Y" }}.</div>
+          {% elif ksef_days_left <= 14 %}
+            <div class="expiry-pill warn">Token KSeF wygasa za {{ ksef_days_left }} dni ({{ profile.ksef_token_expires_at|date:"d-m-Y" }}).</div>
+          {% else %}
+            <div class="expiry-pill ok">Token KSeF ważny jeszcze {{ ksef_days_left }} dni (do {{ profile.ksef_token_expires_at|date:"d-m-Y" }}).</div>
+          {% endif %}
+        {% else %}
+          <div class="expiry-pill">Token zapisany. Ustaw datę ważności poniżej, aby widzieć odliczanie.</div>
+        {% endif %}
+      {% else %}
+        <div class="expiry-pill">Brak tokenu KSeF — wklej go poniżej, aby włączyć podgląd i wysyłkę faktur.</div>
+      {% endif %}
+
+      <form method="post" action="{% url 'update_ksef_settings' %}">
+        {% csrf_token %}
+        {% for field in ksef_settings_form %}
+          <div class="drawer-field">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+          </div>
+        {% endfor %}
+        <button type="submit" class="btn btn-primary" style="width:100%;">Zapisz ustawienia KSeF</button>
+      </form>
+    </div>
+  </aside>
+
   {% if messages %}
     <ul class="messages">
       {% for message in messages %}<li>{{ message }}</li>{% endfor %}
@@ -520,38 +812,50 @@
     <a href="{% url 'add_expense' %}" class="btn btn-primary">+ Dodaj koszt / paragon</a>
     <a href="{% url 'edit_profile' %}" class="btn btn-secondary">Ustawienia podatkowe</a>
     <a href="{% url 'export_json' %}" class="btn btn-secondary acc-only">Eksportuj JSON</a>
-   <form class="acc-only" method="post" action="{% url 'import_json' %}" enctype="multipart/form-data" style="display:flex; gap:0.45rem; align-items:center;">
+    <form class="acc-only import-form" method="post" action="{% url 'import_json' %}" enctype="multipart/form-data">
       {% csrf_token %}
-      <input type="file" name="json_file" accept=".json" required style="font-size:0.82rem;">
+      <input type="file" name="json_file" accept=".json" required>
       <button type="submit" class="btn btn-secondary">Importuj JSON</button>
-   </form>
+    </form>
   </div>
-  <div class="charts-toggle-wrap">
-      <button type="button" id="toggle-charts-btn" class="btn btn-secondary">
-        📊 Pokaż wykresy i statystyki
+
+  <div class="toolbar-row">
+    <button type="button" id="toggle-charts-btn" class="btn btn-secondary">
+      📊 Pokaż wykresy i statystyki
+    </button>
+    <div class="layout-controls">
+      <button type="button" id="resetLayoutBtn" class="btn btn-secondary" style="display:none; font-size:0.8rem; padding:0.42rem 0.75rem;">
+        ↺ Domyślny
+      </button>
+      <button type="button" id="editLayoutBtn" class="btn btn-secondary" style="font-size:0.8rem; padding:0.42rem 0.8rem;">
+        ✎ Edytuj układ
       </button>
     </div>
+  </div>
 
-    <div id="charts-panel" class="charts-panel">
-      <div class="chart-box">
-        <h3>Przychody, koszty i to co zostaje (miesiąc po miesiącu)</h3>
-        <div class="chart-canvas-wrap">
-          <canvas id="monthlyChart"></canvas>
-        </div>
-      </div>
-      <div class="chart-box">
-        <h3>Podział przychodu (rok)</h3>
-        <div class="chart-canvas-wrap">
-          <canvas id="breakdownChart"></canvas>
-        </div>
+  <div id="charts-panel" class="charts-panel">
+    <div class="chart-box">
+      <h3>Przychody, koszty i to co zostaje (miesiąc po miesiącu)</h3>
+      <div class="chart-canvas-wrap">
+        <canvas id="monthlyChart"></canvas>
       </div>
     </div>
+    <div class="chart-box">
+      <h3>Podział przychodu (rok)</h3>
+      <div class="chart-canvas-wrap">
+        <canvas id="breakdownChart"></canvas>
+      </div>
+    </div>
+  </div>
 
-  <div class="widgets">
-    <section class="widget">
+  <div id="dashboardGrid" class="dashboard-grid">
+    <section class="widget dash-item {% if has_income %}width-half{% else %}width-full{% endif %}" data-widget-id="monthly" data-label="Rozliczenia miesięczne">
       <div class="widget-header">
         <h2>Rozliczenia miesięczne</h2>
-        <a href="{% url 'monthly_settlement' %}" class="expand-btn" title="Pokaż pełną tabelę 12 miesięcy">⤢</a>
+        <div style="display:flex; align-items:center; gap:0.4rem;">
+          <a href="{% url 'export_csv' 'monthly' %}?year={{ profile.tax_year }}" class="csv-btn" title="Eksportuj do CSV">↓ CSV</a>
+          <a href="{% url 'monthly_settlement' %}" class="expand-btn" title="Pokaż pełną tabelę 12 miesięcy">⤢</a>
+        </div>
       </div>
       <div class="scroll-table">
         <table>
@@ -577,204 +881,315 @@
       </div>
     </section>
 
-    <section class="widget">
-      <div class="widget-header">
-        <h2>Porównanie form</h2>
-        <a href="{% url 'compare_tax_forms' %}" class="expand-btn" title="Pokaż pełne porównanie form">⤢</a>
-      </div>
-      <table>
-        <thead>
-          <tr>
-            <th>Forma</th>
-            <th class="num">Daniny</th>
-            <th class="num">Netto</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for c in comparisons %}
-            <tr class="{% if c.name == best_form %}best{% endif %}">
-              <td>{{ c.name }}</td>
-              <td class="num">{{ c.burden|floatformat:2 }}</td>
-              <td class="num">{{ c.net_left|floatformat:2 }}</td>
-            </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-      <p style="font-size:0.82rem; color:#6b7280; margin:0.75rem 0 0;">Najkorzystniejsza: <strong>{{ best_form }}</strong></p>
-    </section>
-  </div>
+    {% if has_income %}
+      <section class="widget dash-item width-half" data-widget-id="comparison" data-label="Porównanie form">
+        <div class="widget-header">
+          <h2>Porównanie form</h2>
+          <div style="display:flex; align-items:center; gap:0.4rem;">
+            <a href="{% url 'export_csv' 'comparison' %}?year={{ profile.tax_year }}" class="csv-btn" title="Eksportuj do CSV">↓ CSV</a>
+            <a href="{% url 'compare_tax_forms' %}" class="expand-btn" title="Pokaż pełne porównanie form">⤢</a>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Forma</th>
+                <th class="num">Daniny</th>
+                <th class="num">Netto</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for c in comparisons %}
+                <tr class="{% if c.name == best_form %}best{% endif %}">
+                  <td>{{ c.name }}</td>
+                  <td class="num">{{ c.burden|floatformat:2 }}</td>
+                  <td class="num">{{ c.net_left|floatformat:2 }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <p style="font-size:0.84rem; color:var(--muted); margin:0.9rem 0 0;">
+          Najkorzystniejsza: <strong style="color:var(--text);">{{ best_form }}</strong>
+        </p>
+      </section>
+    {% endif %}
 
-  <h2>Faktury przychodowe</h2>
-    <table style="margin-bottom:2rem;">
-      <thead>
-        <tr>
-          <th>Numer</th>
-          <th>Data</th>
-          <th>Kontrahent</th>
-          <th class="num acc-only">Netto</th>
-          <th class="num">Brutto</th>
-          <th>Załącznik</th>
-          {% if profile.ksef_token %}<th>KSeF</th>{% endif %}
-        </tr>
-      </thead>
-      <tbody>
-        {% for inv in invoices %}
-          <tr>
-            <td>{{ inv.number }}</td>
-            <td>{{ inv.issue_date }}</td>
-            <td>{{ inv.client_name }}</td>
-            <td class="num acc-only">{{ inv.net_amount|floatformat:2 }} PLN</td>
-            <td class="num">{{ inv.gross_amount|floatformat:2 }} PLN</td>
-            <td>{% if inv.attachment %}<a href="{{ inv.attachment.url }}" target="_blank">Podgląd</a>{% else %}—{% endif %}</td>
-            {% if profile.ksef_token %}
-            <td>
-               {% if inv.ksef_reference %}
-                  <span style="color:#10b981; font-size:0.78rem; font-weight:600;" title="{{ inv.ksef_reference }}">
-                  ✓ Wysłano
-                  </span>
-                  <div style="font-size:0.7rem; color:var(--muted);">{{ inv.ksef_reference }}</div>
-               {% elif ksef_days_left is not None and ksef_days_left < 0 %}
-                  <span style="color:#ef4444; font-size:0.78rem;">Token wygasł</span>
-               {% else %}
-                  <form method="post" action="{% url 'send_invoice_ksef' inv.id %}" style="margin:0;">
-                  {% csrf_token %}
-                  <button type="submit" class="btn btn-secondary" style="padding:0.25rem 0.6rem; font-size:0.78rem;">
-                     Wyślij do KSeF
-                  </button>
-                  </form>
-               {% endif %}
-            </td>
-            {% endif %}
-          </tr>
-        {% empty %}
-          <tr><td colspan="{% if profile.ksef_token %}7{% else %}6{% endif %}">Brak faktur w tym roku podatkowym.</td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
-
-  <h2>Koszty i paragony</h2>
-  <table>
-    <thead>
-      <tr>
-        <th>Data</th>
-        <th>Sprzedawca</th>
-        <th>Kategoria</th>
-        <th class="num">Brutto</th>
-        <th class="num">Udział KUP</th>
-        <th>Zdjęcie / PDF</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for exp in expenses %}
-        <tr>
-          <td>{{ exp.issue_date }}</td>
-          <td>{{ exp.vendor }}</td>
-          <td>{{ exp.category }}</td>
-          <td class="num">{{ exp.gross_amount|floatformat:2 }} PLN</td>
-          <td class="num">{{ exp.deductible_ratio }}</td>
-          <td>{% if exp.attachment %}<a href="{{ exp.attachment.url }}" target="_blank">Podgląd</a>{% else %}—{% endif %}</td>
-        </tr>
-      {% empty %}
-        <tr><td colspan="6">Brak kosztów w tym roku podatkowym.</td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
-  {% if profile.ksef_token %}
-    <section id="ksef-section" class="bottom-analytics">
-      <div class="widget-header" style="margin-bottom:1rem;">
-        <h2 style="margin:0;">KSeF ({{ profile.get_ksef_env_display }})</h2>
-        <form id="ksefSyncForm" method="post" action="{% url 'sync_ksef' %}" style="margin:0;">
-          {% csrf_token %}
-          <button id="ksefSyncBtn" type="submit" class="btn btn-primary" style="font-size:0.84rem; padding:0.42rem 0.85rem;">
-            ↻ Synchronizuj z KSeF
-          </button>
-        </form>
+    <section class="panel-card section-block dash-item width-full" data-widget-id="invoices" data-label="Faktury przychodowe">
+      <div class="section-head">
+        <h2>Faktury przychodowe</h2>
+        <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+          <a href="{% url 'export_csv' 'invoices' %}?year={{ profile.tax_year }}" class="csv-btn" title="Eksportuj do CSV">↓ CSV</a>
+          {% if profile.ksef_token %}
+            <form id="ksefSyncForm" method="post" action="{% url 'sync_ksef' %}" style="margin:0;">
+              {% csrf_token %}
+              <button id="ksefSyncBtn" type="submit" class="btn btn-primary" style="font-size:0.84rem; padding:0.46rem 0.9rem;">
+                ↻ Synchronizuj z KSeF
+              </button>
+            </form>
+          {% endif %}
+        </div>
       </div>
       <div id="ksefStatus" style="display:none; margin-bottom:1rem;"></div>
 
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Numer</th>
+              <th>Data</th>
+              <th>Kontrahent</th>
+              <th>Źródło</th>
+              <th class="num acc-only">Netto</th>
+              <th class="num">Brutto</th>
+              <th style="text-align:right;">Opcje</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for inv in invoices %}
+              <tr>
+                <td>
+                  <strong>{{ inv.number }}</strong>
+                  {% if inv.ksef_reference %}
+                    <div style="font-size:0.7rem; color:var(--muted); word-break:break-all;">{{ inv.ksef_reference }}</div>
+                  {% endif %}
+                </td>
+                <td style="white-space:nowrap;">{{ inv.issue_date|date:"d-m-Y" }}</td>
+                <td>{{ inv.client_name }}</td>
+                <td>
+                  {% if inv.source == "ksef" %}
+                    <span style="color:#10b981; font-size:0.78rem; font-weight:700;">KSeF</span>
+                  {% else %}
+                    <span style="color:var(--muted); font-size:0.78rem; font-weight:600;">Ręczna</span>
+                  {% endif %}
+                </td>
+                <td class="num acc-only">{{ inv.net_amount|floatformat:2 }} PLN</td>
+                <td class="num">{{ inv.gross_amount|floatformat:2 }} PLN</td>
+                <td style="text-align:right; white-space:nowrap;">
+                  <div class="more-menu-wrap">
+                    <button type="button" class="more-menu-btn" aria-haspopup="true" aria-expanded="false" title="Więcej opcji">⋯</button>
+                    <div class="more-menu-dropdown" role="menu">
+                      <a href="{% url 'download_invoice_pdf' inv.id %}" class="menu-item" role="menuitem">↓ Pobierz PDF</a>
+                      {% if inv.attachment %}
+                        <a href="{{ inv.attachment.url }}" target="_blank" class="menu-item" role="menuitem">📎 Załącznik</a>
+                      {% endif %}
+                      {% if profile.ksef_token %}
+                        <form method="post" action="{% url 'send_invoice_ksef' inv.id %}" style="margin:0;">
+                          {% csrf_token %}
+                          <button type="submit" class="menu-item" role="menuitem">
+                            {% if inv.source == "ksef" %}↻ Wyślij ponownie do KSeF{% else %}↗ Wyślij do KSeF{% endif %}
+                          </button>
+                        </form>
+                      {% endif %}
+                      {% if inv.source != "ksef" %}
+                        <form method="post" action="{% url 'delete_invoice' inv.id %}" style="margin:0;" onsubmit="return confirm('Usunąć fakturę {{ inv.number|escapejs }}?');">
+                          {% csrf_token %}
+                          <button type="submit" class="menu-item danger" role="menuitem">🗑 Usuń fakturę</button>
+                        </form>
+                      {% endif %}
+                    </div>
+                  </div>
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="7" style="color:var(--muted);">Brak faktur w tym roku podatkowym.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel-card section-block dash-item width-full" data-widget-id="expenses" data-label="Koszty i paragony">
+      <div class="section-head">
+        <h2>Koszty i paragony</h2>
+        <a href="{% url 'export_csv' 'expenses' %}?year={{ profile.tax_year }}" class="csv-btn" title="Eksportuj do CSV">↓ CSV</a>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Data</th>
+              <th>Sprzedawca</th>
+              <th>Kategoria</th>
+              <th class="num">Brutto</th>
+              <th class="num">Udział KUP</th>
+              <th>Zdjęcie / PDF</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for exp in expenses %}
+              <tr>
+                <td style="white-space:nowrap;">{{ exp.issue_date|date:"d-m-Y" }}</td>
+                <td>{{ exp.vendor }}</td>
+                <td>{{ exp.category }}</td>
+                <td class="num">{{ exp.gross_amount|floatformat:2 }} PLN</td>
+                <td class="num">{{ exp.deductible_ratio }}</td>
+                <td>{% if exp.attachment %}<a href="{{ exp.attachment.url }}" target="_blank" style="color:var(--accent); text-decoration:none; font-weight:600;">Podgląd</a>{% else %}—{% endif %}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="6" style="color:var(--muted);">Brak kosztów w tym roku podatkowym.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      {% if ksef_received_invoices %}
+        <div style="margin-top:1.4rem;">
+          <h3 style="margin:0 0 0.6rem; font-size:0.95rem; color:var(--muted);">Otrzymane w KSeF (zakupowe)</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Data</th>
+                  <th>Sprzedawca</th>
+                  <th>Nr faktury / KSeF</th>
+                  <th class="num">Brutto</th>
+                  <th>PDF</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for kinv in ksef_received_invoices %}
+                  <tr>
+                    <td style="white-space:nowrap;">{{ kinv.issue_date|date:"d-m-Y" }}</td>
+                    <td>{{ kinv.counterparty_name }}</td>
+                    <td>
+                      <strong>{{ kinv.invoice_number }}</strong>
+                      <div style="font-size:0.7rem; color:var(--muted); word-break:break-all;">{{ kinv.ksef_number }}</div>
+                    </td>
+                    <td class="num">{{ kinv.gross_amount|floatformat:2 }} PLN</td>
+                    <td style="white-space:nowrap;">
+                      <a href="{% url 'download_ksef_invoice_pdf' kinv.id %}" class="btn btn-secondary" style="padding:0.3rem 0.65rem; font-size:0.78rem; background:var(--bg); white-space:nowrap;">
+                        ↓ PDF
+                      </a>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      {% endif %}
+    </section>
+
+    <section class="bottom-analytics acc-only dash-item width-full" data-widget-id="calendar_law" data-label="Kalendarz i zmiany w prawie">
+      <div class="section-head">
+        <h2>Kalendarz terminów i zmiany w prawie</h2>
+      </div>
       <div class="analytics-grid">
         <div class="analytics-card">
-          <h3>Wystawione (od Ciebie)</h3>
-          <div id="ksefIssuedBody">
-            {% if ksef_sent_invoices %}
-              <div class="scroll-table">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Data</th>
-                      <th>Nabywca</th>
-                      <th class="num">Brutto</th>
-                      <th>Nr faktury / KSeF</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {% for kinv in ksef_sent_invoices %}
-                      <tr>
-                        <td>{{ kinv.issue_date }}</td>
-                        <td>{{ kinv.counterparty_name }}</td>
-                        <td class="num">{{ kinv.gross_amount }} PLN</td>
-                        <td>
-                          <strong>{{ kinv.invoice_number }}</strong>
-                          <div style="font-size:0.72rem; color:var(--muted);">{{ kinv.ksef_number }}</div>
-                        </td>
-                      </tr>
-                    {% endfor %}
-                  </tbody>
-                </table>
-              </div>
-            {% else %}
-              <p class="empty-chart-note" style="padding:1rem 0;">
-                Brak pobranych faktur sprzedażowych. Kliknij „Synchronizuj z KSeF”.
-              </p>
-            {% endif %}
+          <h3>Najbliższe płatności</h3>
+          <div class="scroll-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>Termin</th>
+                  <th>Obowiązek</th>
+                  <th class="num">Za ile dni</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for d in tax_deadlines %}
+                  <tr>
+                    <td style="white-space:nowrap;">
+                      <strong>{{ d.due_date|date:"d-m-Y" }}</strong>
+                      {% if d.is_shifted %}
+                        <div style="font-size:0.72rem; color:var(--muted);">przesunięty z {{ d.original_date|date:"d-m-Y" }}</div>
+                      {% endif %}
+                    </td>
+                    <td>
+                      <strong>{{ d.title }}</strong>
+                      <div style="font-size:0.75rem; color:var(--muted);">{{ d.description }}</div>
+                    </td>
+                    <td class="num">
+                      {% if d.days_left == 0 %}
+                        <span class="neg">Dziś</span>
+                      {% elif d.days_left <= 7 %}
+                        <span class="neg">{{ d.days_left }} dni</span>
+                      {% else %}
+                        {{ d.days_left }} dni
+                      {% endif %}
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
           </div>
         </div>
 
         <div class="analytics-card">
-          <h3>Otrzymane (dla Ciebie)</h3>
-          <div id="ksefReceivedBody">
-            {% if ksef_received_invoices %}
-              <div class="scroll-table">
-                <table>
-                  <thead>
+          <h3>Zmiany w przepisach (Dziennik Ustaw)</h3>
+          {% if legal_changes %}
+            <div class="scroll-table">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Wejście w życie</th>
+                    <th>Akt prawny</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for ch in legal_changes %}
                     <tr>
-                      <th>Data</th>
-                      <th>Sprzedawca</th>
-                      <th class="num">Brutto</th>
-                      <th>Nr faktury / KSeF</th>
+                      <td style="white-space:nowrap;">
+                        {% if ch.effective_date %}{{ ch.effective_date|date:"d-m-Y" }}{% else %}—{% endif %}
+                      </td>
+                      <td>
+                        {% if ch.source_url %}
+                          <a href="{{ ch.source_url }}" target="_blank" style="color:var(--accent); text-decoration:none; font-weight:600;">
+                            {{ ch.title|truncatechars:110 }}
+                          </a>
+                        {% else %}
+                          {{ ch.title|truncatechars:110 }}
+                        {% endif %}
+                        <div style="font-size:0.72rem; color:var(--muted);">
+                          {{ ch.eli_id }}{% if ch.status %} • {{ ch.status }}{% endif %}
+                        </div>
+                      </td>
                     </tr>
-                  </thead>
-                  <tbody>
-                    {% for kinv in ksef_received_invoices %}
-                      <tr>
-                        <td>{{ kinv.issue_date }}</td>
-                        <td>{{ kinv.counterparty_name }}</td>
-                        <td class="num">{{ kinv.gross_amount }} PLN</td>
-                        <td>
-                          <strong>{{ kinv.invoice_number }}</strong>
-                          <div style="font-size:0.72rem; color:var(--muted);">{{ kinv.ksef_number }}</div>
-                        </td>
-                      </tr>
-                    {% endfor %}
-                  </tbody>
-                </table>
-              </div>
-            {% else %}
-              <p class="empty-chart-note" style="padding:1rem 0;">
-                Brak pobranych faktur zakupowych. Kliknij „Synchronizuj z KSeF”, aby pobrać nowe dokumenty.
-              </p>
-            {% endif %}
-          </div>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}
+            <p class="empty-chart-note" style="padding:1rem 0;">
+              Brak zapisanych zmian w przepisach. Uruchom synchronizację z API Sejmu (ELI).
+            </p>
+          {% endif %}
         </div>
       </div>
     </section>
-  {% endif %}
 
-    <section class="bottom-analytics">
+    <section class="bottom-analytics acc-only dash-item width-full" data-widget-id="zus_docs" data-label="Dokumenty ZUS">
+      <div class="section-head">
+        <h2>Dokumenty ZUS (PUE / ePłatnik)</h2>
+      </div>
+      <div class="analytics-grid">
+        <div class="analytics-card">
+          <h3>Zgłoszenie ZUS ZZA</h3>
+          <p style="font-size:0.86rem; color:var(--muted); margin:0 0 1rem;">
+            Pobierz wstępny plik XML (szkic KEDU) do wczytania w ePłatniku na PUE/eZUS.
+          </p>
+          <a href="{% url 'export_zus_xml' 'zza' %}" class="btn btn-secondary" style="background:var(--bg);">↓ Pobierz ZUS ZZA (XML)</a>
+        </div>
+        <div class="analytics-card">
+          <h3>Deklaracja ZUS DRA</h3>
+          <p style="font-size:0.86rem; color:var(--muted); margin:0 0 1rem;">
+            Przygotowana na bieżący okres (kod terminu 6 — do 20. dnia miesiąca dla JDG).
+          </p>
+          <a href="{% url 'export_zus_xml' 'dra' %}" class="btn btn-primary">↓ Pobierz ZUS DRA (XML)</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="bottom-analytics dash-item width-full" data-widget-id="analytics" data-label="Podsumowanie i wykresy">
       <h2>Podsumowanie finansowe i wydatki firmy</h2>
       <div class="analytics-grid">
         <div class="analytics-card">
-          <h3>Koszty KUP według kategorii</h3>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; margin-bottom:0.85rem;">
+            <h3 style="margin:0;">Koszty KUP według kategorii</h3>
+            <a href="{% url 'export_csv' 'expenses_categories' %}?year={{ profile.tax_year }}" class="csv-btn" title="Eksportuj do CSV">↓ CSV</a>
+          </div>
           <div class="chart-canvas-wrap">
             <canvas id="expensesCategoryChart"></canvas>
             <p id="noExpensesMsg" class="empty-chart-note" style="display:none;">
@@ -784,7 +1199,10 @@
         </div>
 
         <div class="analytics-card">
-          <h3>Wynik netto miesiąc po miesiącu (PLN)</h3>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; margin-bottom:0.85rem;">
+            <h3 style="margin:0;">Wynik netto miesiąc po miesiącu (PLN)</h3>
+            <a href="{% url 'export_csv' 'monthly_net' %}?year={{ profile.tax_year }}" class="csv-btn" title="Eksportuj do CSV">↓ CSV</a>
+          </div>
           <div class="chart-canvas-wrap">
             <canvas id="monthlyNetChart"></canvas>
           </div>
@@ -792,52 +1210,56 @@
 
         <div class="analytics-card" style="grid-column: 1 / -1;">
           <h3>Przychód, koszty i zysk netto narastająco ({{ profile.tax_year }})</h3>
-          <div class="chart-canvas-wrap" style="height: 260px;">
+          <div class="chart-canvas-wrap" style="height: 270px;">
             <canvas id="cumulativeChart"></canvas>
           </div>
         </div>
       </div>
     </section>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+  </div>
+
+  {{ dashboard_layout|json_script:"dashboard-layout-data" }}
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
   <script>
-  // --- Hamburger Sidebar Drawer ---
-      const drawer = document.getElementById("settingsDrawer");
-      const backdrop = document.getElementById("drawerBackdrop");
-      const openDrawerBtn = document.getElementById("openDrawerBtn");
-      const closeDrawerBtn = document.getElementById("closeDrawerBtn");
+    // --- Hamburger Sidebar Drawer ---
+    const drawer = document.getElementById("settingsDrawer");
+    const backdrop = document.getElementById("drawerBackdrop");
+    const openDrawerBtn = document.getElementById("openDrawerBtn");
+    const closeDrawerBtn = document.getElementById("closeDrawerBtn");
 
-      function setDrawerOpen(open) {
-        drawer.classList.toggle("open", open);
-        backdrop.classList.toggle("open", open);
-      }
-      openDrawerBtn.addEventListener("click", () => setDrawerOpen(true));
-      closeDrawerBtn.addEventListener("click", () => setDrawerOpen(false));
-      backdrop.addEventListener("click", () => setDrawerOpen(false));
+    function setDrawerOpen(open) {
+      drawer.classList.toggle("open", open);
+      backdrop.classList.toggle("open", open);
+    }
+    openDrawerBtn.addEventListener("click", () => setDrawerOpen(true));
+    closeDrawerBtn.addEventListener("click", () => setDrawerOpen(false));
+    backdrop.addEventListener("click", () => setDrawerOpen(false));
 
-      // Drawer tab switching
-      document.querySelectorAll(".drawer-tab").forEach((tabBtn) => {
-        tabBtn.addEventListener("click", () => {
-          document.querySelectorAll(".drawer-tab").forEach((b) => b.classList.remove("active"));
-          document.querySelectorAll(".drawer-panel").forEach((p) => p.classList.remove("active"));
-          tabBtn.classList.add("active");
-          document.getElementById(`tab-${tabBtn.dataset.tab}`).classList.add("active");
-        });
+    // Drawer tab switching
+    document.querySelectorAll(".drawer-tab").forEach((tabBtn) => {
+      tabBtn.addEventListener("click", () => {
+        document.querySelectorAll(".drawer-tab").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".drawer-panel").forEach((p) => p.classList.remove("active"));
+        tabBtn.classList.add("active");
+        document.getElementById(`tab-${tabBtn.dataset.tab}`).classList.add("active");
       });
+    });
 
-      // Enable default_ryczalt_rate only when tax_form === "ryczalt"
-      const taxFormSelect = drawer.querySelector('select[name="tax_form"]');
-      const ryczaltRateInput = drawer.querySelector('input[name="default_ryczalt_rate"]');
-      const ryczaltHint = document.getElementById("ryczaltHint");
-      function syncRyczaltField() {
-        if (!taxFormSelect || !ryczaltRateInput) return;
-        const isRyczalt = taxFormSelect.value === "ryczalt";
-        ryczaltRateInput.disabled = !isRyczalt;
-        if (ryczaltHint) ryczaltHint.style.display = isRyczalt ? "none" : "block";
-      }
-      if (taxFormSelect) {
-        syncRyczaltField();
-        taxFormSelect.addEventListener("change", syncRyczaltField);
-      }
+    // Enable default_ryczalt_rate only when tax_form === "ryczalt"
+    const taxFormSelect = drawer.querySelector('select[name="tax_form"]');
+    const ryczaltRateInput = drawer.querySelector('input[name="default_ryczalt_rate"]');
+    const ryczaltHint = document.getElementById("ryczaltHint");
+    function syncRyczaltField() {
+      if (!taxFormSelect || !ryczaltRateInput) return;
+      const isRyczalt = taxFormSelect.value === "ryczalt";
+      ryczaltRateInput.disabled = !isRyczalt;
+      if (ryczaltHint) ryczaltHint.style.display = isRyczalt ? "none" : "block";
+    }
+    if (taxFormSelect) {
+      syncRyczaltField();
+      taxFormSelect.addEventListener("change", syncRyczaltField);
+    }
+
     const chartData = {{ chart_data_json|safe }};
     const toggleBtn = document.getElementById("toggle-charts-btn");
     const chartsPanel = document.getElementById("charts-panel");
@@ -912,224 +1334,409 @@
         : "📊 Pokaż wykresy i statystyki";
       if (isOpen) initCharts();
     });
-    // Always-visible bottom analytics charts (rendered on page load)
-        function initBottomCharts() {
-          // 1. Expenses by category (horizontal bar)
-          const catCanvas = document.getElementById("expensesCategoryChart");
-          const noExpMsg = document.getElementById("noExpensesMsg");
-          if (chartData.categories.labels.length > 0) {
-            new Chart(catCanvas, {
-              type: "bar",
-              data: {
-                labels: chartData.categories.labels,
-                datasets: [
-                  {
-                    label: "Koszt KUP (PLN)",
-                    data: chartData.categories.values,
-                    backgroundColor: "rgba(37, 99, 235, 0.78)",
-                    borderRadius: 5,
-                  },
-                ],
+
+    function initBottomCharts() {
+      const catCanvas = document.getElementById("expensesCategoryChart");
+      const noExpMsg = document.getElementById("noExpensesMsg");
+      if (chartData.categories.labels.length > 0) {
+        new Chart(catCanvas, {
+          type: "bar",
+          data: {
+            labels: chartData.categories.labels,
+            datasets: [
+              {
+                label: "Koszt KUP (PLN)",
+                data: chartData.categories.values,
+                backgroundColor: "rgba(37, 99, 235, 0.78)",
+                borderRadius: 5,
               },
-              options: {
-                indexAxis: "y",
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: { legend: { display: false } },
-                scales: { x: { beginAtZero: true } },
-              },
+            ],
+          },
+          options: {
+            indexAxis: "y",
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { x: { beginAtZero: true } },
+          },
+        });
+      } else {
+        catCanvas.style.display = "none";
+        noExpMsg.style.display = "block";
+      }
+
+      new Chart(document.getElementById("monthlyNetChart"), {
+        type: "bar",
+        data: {
+          labels: chartData.labels,
+          datasets: [
+            {
+              label: "Zostaje netto (PLN)",
+              data: chartData.net_left,
+              backgroundColor: chartData.net_left.map((v) =>
+                v >= 0 ? "rgba(22, 163, 74, 0.78)" : "rgba(220, 38, 38, 0.72)"
+              ),
+              borderRadius: 4,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: true } },
+        },
+      });
+
+      new Chart(document.getElementById("cumulativeChart"), {
+        type: "line",
+        data: {
+          labels: chartData.labels,
+          datasets: [
+            {
+              label: "Przychód narastająco",
+              data: chartData.cumulative.revenue,
+              borderColor: "#2563eb",
+              backgroundColor: "rgba(37, 99, 235, 0.08)",
+              fill: true,
+              tension: 0.25,
+            },
+            {
+              label: "Koszty KUP narastająco",
+              data: chartData.cumulative.costs,
+              borderColor: "#64748b",
+              backgroundColor: "rgba(100, 116, 139, 0.08)",
+              fill: true,
+              tension: 0.25,
+            },
+            {
+              label: "Zostaje netto narastająco",
+              data: chartData.cumulative.net_left,
+              borderColor: "#16a34a",
+              backgroundColor: "rgba(22, 163, 74, 0.08)",
+              fill: true,
+              tension: 0.25,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: "bottom" } },
+          scales: { y: { beginAtZero: true } },
+        },
+      });
+    }
+
+    initBottomCharts();
+
+    // --- Theme Toggle (Light / Dark) ---
+    const themeBtn = document.getElementById("theme-toggle");
+    function applyTheme(isDark) {
+      document.body.classList.toggle("dark-mode", isDark);
+      themeBtn.textContent = isDark ? "☀" : "☾";
+      localStorage.setItem("rozliczamy-theme", isDark ? "dark" : "light");
+
+      if (typeof Chart !== "undefined") {
+        const textColor = isDark ? "#cbd5e1" : "#334155";
+        const gridColor = isDark ? "rgba(148, 163, 184, 0.14)" : "rgba(15, 23, 42, 0.08)";
+        Chart.defaults.color = textColor;
+        Object.values(Chart.instances).forEach((chart) => {
+          if (chart.options.scales) {
+            Object.values(chart.options.scales).forEach((scale) => {
+              if (scale.ticks) scale.ticks.color = textColor;
+              if (scale.grid) scale.grid.color = gridColor;
             });
-          } else {
-            catCanvas.style.display = "none";
-            noExpMsg.style.display = "block";
           }
+          if (chart.options.plugins?.legend?.labels) {
+            chart.options.plugins.legend.labels.color = textColor;
+          }
+          chart.update("none");
+        });
+      }
+    }
 
-          // 2. Monthly net profit (green >= 0, red < 0)
-          new Chart(document.getElementById("monthlyNetChart"), {
-            type: "bar",
-            data: {
-              labels: chartData.labels,
-              datasets: [
-                {
-                  label: "Zostaje netto (PLN)",
-                  data: chartData.net_left,
-                  backgroundColor: chartData.net_left.map((v) =>
-                    v >= 0 ? "rgba(22, 163, 74, 0.78)" : "rgba(220, 38, 38, 0.72)"
-                  ),
-                  borderRadius: 4,
-                },
-              ],
-            },
-            options: {
-              responsive: true,
-              maintainAspectRatio: false,
-              plugins: { legend: { display: false } },
-              scales: { y: { beginAtZero: true } },
-            },
-          });
+    applyTheme(localStorage.getItem("rozliczamy-theme") === "dark");
+    themeBtn.addEventListener("click", () => {
+      applyTheme(!document.body.classList.contains("dark-mode"));
+    });
 
-          // 3. Cumulative trend line (Revenue vs Costs vs Net Left)
-          new Chart(document.getElementById("cumulativeChart"), {
-            type: "line",
-            data: {
-              labels: chartData.labels,
-              datasets: [
-                {
-                  label: "Przychód narastająco",
-                  data: chartData.cumulative.revenue,
-                  borderColor: "#2563eb",
-                  backgroundColor: "rgba(37, 99, 235, 0.08)",
-                  fill: true,
-                  tension: 0.25,
-                },
-                {
-                  label: "Koszty KUP narastająco",
-                  data: chartData.cumulative.costs,
-                  borderColor: "#64748b",
-                  backgroundColor: "rgba(100, 116, 139, 0.08)",
-                  fill: true,
-                  tension: 0.25,
-                },
-                {
-                  label: "Zostaje netto narastająco",
-                  data: chartData.cumulative.net_left,
-                  borderColor: "#16a34a",
-                  backgroundColor: "rgba(22, 163, 74, 0.08)",
-                  fill: true,
-                  tension: 0.25,
-                },
-              ],
-            },
-            options: {
-              responsive: true,
-              maintainAspectRatio: false,
-              plugins: { legend: { position: "bottom" } },
-              scales: { y: { beginAtZero: true } },
-            },
+    // --- View Mode Toggle (Simple / Accountant) ---
+    const modeButtons = document.querySelectorAll(".mode-btn");
+    function applyViewMode(mode) {
+      const isSimple = mode !== "accountant";
+      document.body.classList.toggle("simple-mode", isSimple);
+      modeButtons.forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.mode === (isSimple ? "simple" : "accountant"));
+      });
+      localStorage.setItem("rozliczamy-view-mode", isSimple ? "simple" : "accountant");
+    }
+
+    applyViewMode(localStorage.getItem("rozliczamy-view-mode") || "simple");
+    modeButtons.forEach((btn) => {
+      btn.addEventListener("click", () => applyViewMode(btn.dataset.mode));
+    });
+
+    // --- KSeF AJAX Sync ---
+    const ksefForm = document.getElementById("ksefSyncForm");
+    if (ksefForm) {
+      const ksefBtn = document.getElementById("ksefSyncBtn");
+      const ksefStatus = document.getElementById("ksefStatus");
+
+      ksefForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        ksefBtn.disabled = true;
+        ksefBtn.textContent = "Synchronizuję...";
+        ksefStatus.style.display = "none";
+
+        try {
+          const resp = await fetch(ksefForm.action, {
+            method: "POST",
+            headers: { "X-CSRFToken": ksefForm.querySelector("[name=csrfmiddlewaretoken]").value },
           });
+          const data = await resp.json();
+
+          ksefStatus.style.display = "block";
+          ksefStatus.className = data.ok ? "msg" : "msg error";
+          ksefStatus.textContent = data.ok ? data.message : data.error;
+
+          if (data.ok) {
+            setTimeout(() => window.location.reload(), 650);
+          }
+        } catch (err) {
+          ksefStatus.style.display = "block";
+          ksefStatus.className = "msg error";
+          ksefStatus.textContent = "Błąd połączenia podczas synchronizacji z KSeF.";
+        } finally {
+          ksefBtn.disabled = false;
+          ksefBtn.textContent = "↻ Synchronizuj z KSeF";
+        }
+      });
+    }
+
+    // --- "More options" floating dropdown menu ---
+    function closeAllMoreMenus() {
+      document.querySelectorAll(".more-menu-dropdown.open").forEach((m) => {
+        m.classList.remove("open");
+        const btn = m.closest(".more-menu-wrap")?.querySelector(".more-menu-btn");
+        if (btn) btn.setAttribute("aria-expanded", "false");
+      });
+    }
+
+    document.addEventListener("click", (e) => {
+      const btn = e.target.closest(".more-menu-btn");
+      if (btn) {
+        e.stopPropagation();
+        const menu = btn.nextElementSibling;
+        const wasOpen = menu.classList.contains("open");
+        closeAllMoreMenus();
+        if (!wasOpen) {
+          menu.classList.add("open");
+          btn.setAttribute("aria-expanded", "true");
+          const rect = btn.getBoundingClientRect();
+          const menuRect = menu.getBoundingClientRect();
+          const left = Math.max(8, Math.min(rect.right - menuRect.width, window.innerWidth - menuRect.width - 8));
+          const spaceBelow = window.innerHeight - rect.bottom;
+          const top = spaceBelow < menuRect.height + 12 ? Math.max(8, rect.top - menuRect.height - 6) : rect.bottom + 6;
+          menu.style.left = `${left}px`;
+          menu.style.top = `${top}px`;
+        }
+        return;
+      }
+      if (!e.target.closest(".more-menu-dropdown")) {
+        closeAllMoreMenus();
+      }
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeAllMoreMenus();
+    });
+    window.addEventListener("scroll", closeAllMoreMenus, true);
+    window.addEventListener("resize", closeAllMoreMenus);
+
+    // --- Editable Dashboard Layout (Edit -> Save) ---
+    const dashGrid = document.getElementById("dashboardGrid");
+    const editLayoutBtn = document.getElementById("editLayoutBtn");
+    const resetLayoutBtn = document.getElementById("resetLayoutBtn");
+    const DEFAULT_ORDER = ["monthly", "comparison", "invoices", "expenses", "calendar_law", "zus_docs", "analytics"];
+    const DEFAULT_WIDTHS = {
+      monthly: dashGrid?.querySelector('[data-widget-id="comparison"]') ? "half" : "full",
+      comparison: "half",
+      invoices: "full",
+      expenses: "full",
+      calendar_law: "full",
+      zus_docs: "full",
+      analytics: "full",
+    };
+
+    let layoutEditing = false;
+    let draggedItem = null;
+    let dragAllowed = false;
+
+    function resizeAllCharts() {
+      if (typeof Chart !== "undefined") {
+        setTimeout(() => Object.values(Chart.instances).forEach((c) => c.resize()), 60);
+      }
+    }
+
+    function updateEditControls(item) {
+      const widthBtn = item.querySelector(".js-width-btn");
+      const hideBtn = item.querySelector(".js-hide-btn");
+      if (widthBtn) {
+        widthBtn.textContent = item.classList.contains("width-half") ? "Szerokość: ½" : "Szerokość: 1/1";
+      }
+      if (hideBtn) {
+        hideBtn.textContent = item.classList.contains("dash-hidden") ? "Pokaż" : "Ukryj";
+      }
+    }
+
+    function applyLayout(layout) {
+      if (!dashGrid) return;
+      const itemsById = {};
+      dashGrid.querySelectorAll(".dash-item").forEach((el) => {
+        itemsById[el.dataset.widgetId] = el;
+      });
+      const order = Array.isArray(layout?.order) ? layout.order : [];
+      order.forEach((id) => {
+        if (itemsById[id]) dashGrid.appendChild(itemsById[id]);
+      });
+
+      const hiddenSet = new Set(Array.isArray(layout?.hidden) ? layout.hidden : []);
+      const widths = layout?.widths || {};
+
+      Object.entries(itemsById).forEach(([id, el]) => {
+        el.classList.toggle("dash-hidden", hiddenSet.has(id));
+        const w = widths[id] || DEFAULT_WIDTHS[id] || "full";
+        el.classList.toggle("width-half", w === "half");
+        el.classList.toggle("width-full", w !== "half");
+        updateEditControls(el);
+      });
+      resizeAllCharts();
+    }
+
+    function collectLayout() {
+      const order = [];
+      const hidden = [];
+      const widths = {};
+      dashGrid.querySelectorAll(".dash-item").forEach((el) => {
+        const id = el.dataset.widgetId;
+        order.push(id);
+        if (el.classList.contains("dash-hidden")) hidden.push(id);
+        widths[id] = el.classList.contains("width-half") ? "half" : "full";
+      });
+      return { order, hidden, widths };
+    }
+
+    if (dashGrid && editLayoutBtn) {
+      dashGrid.querySelectorAll(".dash-item").forEach((item) => {
+        const bar = document.createElement("div");
+        bar.className = "dash-edit-bar";
+        bar.innerHTML = `
+          <span class="drag-handle" title="Przeciągnij, aby przestawić">⠿ ${item.dataset.label || item.dataset.widgetId}</span>
+          <div class="dash-edit-actions">
+            <button type="button" class="dash-mini-btn js-up-btn" title="Przesuń wyżej">↑</button>
+            <button type="button" class="dash-mini-btn js-down-btn" title="Przesuń niżej">↓</button>
+            <button type="button" class="dash-mini-btn js-width-btn">Szerokość</button>
+            <button type="button" class="dash-mini-btn js-hide-btn">Ukryj</button>
+          </div>
+        `;
+        item.prepend(bar);
+
+        const handle = bar.querySelector(".drag-handle");
+        handle.addEventListener("mousedown", () => { dragAllowed = true; });
+        document.addEventListener("mouseup", () => { dragAllowed = false; });
+
+        bar.querySelector(".js-up-btn").addEventListener("click", () => {
+          const prev = item.previousElementSibling;
+          if (prev) dashGrid.insertBefore(item, prev);
+        });
+        bar.querySelector(".js-down-btn").addEventListener("click", () => {
+          const next = item.nextElementSibling;
+          if (next) dashGrid.insertBefore(next, item);
+        });
+        bar.querySelector(".js-width-btn").addEventListener("click", () => {
+          const toHalf = !item.classList.contains("width-half");
+          item.classList.toggle("width-half", toHalf);
+          item.classList.toggle("width-full", !toHalf);
+          updateEditControls(item);
+          resizeAllCharts();
+        });
+        bar.querySelector(".js-hide-btn").addEventListener("click", () => {
+          item.classList.toggle("dash-hidden");
+          updateEditControls(item);
+        });
+
+        item.addEventListener("dragstart", (e) => {
+          if (!layoutEditing || !dragAllowed) {
+            e.preventDefault();
+            return;
+          }
+          draggedItem = item;
+          item.classList.add("is-dragging");
+          e.dataTransfer.effectAllowed = "move";
+        });
+        item.addEventListener("dragend", () => {
+          dragAllowed = false;
+          if (draggedItem) draggedItem.classList.remove("is-dragging");
+          draggedItem = null;
+          resizeAllCharts();
+        });
+        item.addEventListener("dragover", (e) => {
+          if (!layoutEditing || !draggedItem || draggedItem === item) return;
+          e.preventDefault();
+          const rect = item.getBoundingClientRect();
+          const before = (e.clientY - rect.top) < rect.height / 2;
+          dashGrid.insertBefore(draggedItem, before ? item : item.nextSibling);
+        });
+      });
+
+      const savedDataEl = document.getElementById("dashboard-layout-data");
+      const savedLayout = savedDataEl ? JSON.parse(savedDataEl.textContent) : {};
+      applyLayout(savedLayout);
+
+      editLayoutBtn.addEventListener("click", async () => {
+        if (!layoutEditing) {
+          layoutEditing = true;
+          document.body.classList.add("layout-editing");
+          dashGrid.querySelectorAll(".dash-item").forEach((el) => { el.draggable = true; });
+          editLayoutBtn.textContent = "✓ Zapisz układ";
+          editLayoutBtn.classList.add("layout-btn-active");
+          resetLayoutBtn.style.display = "inline-flex";
+          return;
         }
 
-        initBottomCharts();
-        // --- Theme Toggle (Light / Dark) ---
-            const themeBtn = document.getElementById("theme-toggle");
-            function applyTheme(isDark) {
-              document.body.classList.toggle("dark-mode", isDark);
-              themeBtn.textContent = isDark ? "☀" : "☾";
-              localStorage.setItem("rozliczamy-theme", isDark ? "dark" : "light");
+        // Save layout to user profile and exit edit mode
+        const payload = collectLayout();
+        const csrfToken = document.querySelector("[name=csrfmiddlewaretoken]")?.value || "";
+        editLayoutBtn.disabled = true;
+        editLayoutBtn.textContent = "Zapisuję...";
+        try {
+          const resp = await fetch("{% url 'save_dashboard_layout' %}", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-CSRFToken": csrfToken,
+            },
+            body: JSON.stringify(payload),
+          });
+          if (!resp.ok) throw new Error("save failed");
+        } catch (err) {
+          alert("Nie udało się zapisać układu w profilu. Spróbuj ponownie.");
+        } finally {
+          layoutEditing = false;
+          document.body.classList.remove("layout-editing");
+          dashGrid.querySelectorAll(".dash-item").forEach((el) => { el.draggable = false; });
+          editLayoutBtn.disabled = false;
+          editLayoutBtn.textContent = "✎ Edytuj układ";
+          editLayoutBtn.classList.remove("layout-btn-active");
+          resetLayoutBtn.style.display = "none";
+          resizeAllCharts();
+        }
+      });
 
-              // Sync Chart.js axis/legend colors with active theme
-              if (typeof Chart !== "undefined") {
-                const textColor = isDark ? "#cbd5e1" : "#334155";
-                const gridColor = isDark ? "rgba(148, 163, 184, 0.14)" : "rgba(15, 23, 42, 0.08)";
-                Chart.defaults.color = textColor;
-                Object.values(Chart.instances).forEach((chart) => {
-                  if (chart.options.scales) {
-                    Object.values(chart.options.scales).forEach((scale) => {
-                      if (scale.ticks) scale.ticks.color = textColor;
-                      if (scale.grid) scale.grid.color = gridColor;
-                    });
-                  }
-                  if (chart.options.plugins?.legend?.labels) {
-                    chart.options.plugins.legend.labels.color = textColor;
-                  }
-                  chart.update("none");
-                });
-              }
-            }
-
-            const savedTheme = localStorage.getItem("rozliczamy-theme");
-            applyTheme(savedTheme === "dark");
-            themeBtn.addEventListener("click", () => {
-              applyTheme(!document.body.classList.contains("dark-mode"));
-            });
-
-            // --- View Mode Toggle (Simple / Accountant) ---
-            const modeButtons = document.querySelectorAll(".mode-btn");
-            function applyViewMode(mode) {
-              const isSimple = mode !== "accountant";
-              document.body.classList.toggle("simple-mode", isSimple);
-              modeButtons.forEach((btn) => {
-                btn.classList.toggle("active", btn.dataset.mode === (isSimple ? "simple" : "accountant"));
-              });
-              localStorage.setItem("rozliczamy-view-mode", isSimple ? "simple" : "accountant");
-            }
-
-            applyViewMode(localStorage.getItem("rozliczamy-view-mode") || "simple");
-            modeButtons.forEach((btn) => {
-              btn.addEventListener("click", () => applyViewMode(btn.dataset.mode));
-            });
-            const ksefForm = document.getElementById("ksefSyncForm");
-            if (ksefForm) {
-              const ksefBtn = document.getElementById("ksefSyncBtn");
-              const ksefStatus = document.getElementById("ksefStatus");
-
-              function renderKsefTable(items, partyHeader, emptyText) {
-                if (!items.length) {
-                  return `<p class="empty-chart-note" style="padding:1rem 0;">${emptyText}</p>`;
-                }
-                const rows = items.map((k) => `
-                  <tr>
-                    <td>${k.issue_date}</td>
-                    <td>${k.counterparty_name}</td>
-                    <td class="num">${k.gross_amount} PLN</td>
-                    <td>
-                      <strong>${k.invoice_number}</strong>
-                      <div style="font-size:0.72rem; color:var(--muted);">${k.ksef_number}</div>
-                    </td>
-                  </tr>
-                `).join("");
-                return `
-                  <div class="scroll-table">
-                    <table>
-                      <thead>
-                        <tr>
-                          <th>Data</th>
-                          <th>${partyHeader}</th>
-                          <th class="num">Brutto</th>
-                          <th>Nr faktury / KSeF</th>
-                        </tr>
-                      </thead>
-                      <tbody>${rows}</tbody>
-                    </table>
-                  </div>
-                `;
-              }
-
-              ksefForm.addEventListener("submit", async (e) => {
-                e.preventDefault();
-                ksefBtn.disabled = true;
-                ksefBtn.textContent = "Synchronizuję...";
-                ksefStatus.style.display = "none";
-
-                try {
-                  const resp = await fetch(ksefForm.action, {
-                    method: "POST",
-                    headers: { "X-CSRFToken": ksefForm.querySelector("[name=csrfmiddlewaretoken]").value },
-                  });
-                  const data = await resp.json();
-
-                  ksefStatus.style.display = "block";
-                  ksefStatus.className = data.ok ? "msg" : "msg error";
-                  ksefStatus.textContent = data.ok ? data.message : data.error;
-
-                  if (data.ok) {
-                    document.getElementById("ksefIssuedBody").innerHTML = renderKsefTable(
-                      data.issued, "Nabywca", "Brak pobranych faktur sprzedażowych."
-                    );
-                    document.getElementById("ksefReceivedBody").innerHTML = renderKsefTable(
-                      data.received, "Sprzedawca", "Brak pobranych faktur zakupowych."
-                    );
-                  }
-                } catch (err) {
-                  ksefStatus.style.display = "block";
-                  ksefStatus.className = "msg error";
-                  ksefStatus.textContent = "Błąd połączenia podczas synchronizacji z KSeF.";
-                } finally {
-                  ksefBtn.disabled = false;
-                  ksefBtn.textContent = "↻ Synchronizuj z KSeF";
-                }
-              });
-            }
+      resetLayoutBtn.addEventListener("click", () => {
+        applyLayout({ order: DEFAULT_ORDER, hidden: [], widths: DEFAULT_WIDTHS });
+      });
+    }
   </script>
-  </body>
+</body>
 </html>

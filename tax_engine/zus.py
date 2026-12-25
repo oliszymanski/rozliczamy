@@ -15,7 +15,7 @@ class ZusRegime(str, Enum):
 
 @dataclass(frozen=True)
 class ZusRates2026:
-    # Przykładowe bazy i minimalne składki dla 2026 r. (konfigurowalne w jednym miejscu)
+    # Bazy i minimalne składki dla 2026 r.
     min_health_skala_liniowy: Decimal = Decimal("432.54")
     health_ryczalt_tier1: Decimal = Decimal("498.35")   # przychód <= 60 000 PLN
     health_ryczalt_tier2: Decimal = Decimal("830.58")   # 60 000 < przychód <= 300 000 PLN
@@ -23,8 +23,8 @@ class ZusRates2026:
 
     # Miesięczne składki społeczne (bez dobrowolnego chorobowego)
     social_ulga_na_start: Decimal = ZERO
-    social_preferencyjny: Decimal = Decimal("420.00")
-    social_duzy_zus: Decimal = Decimal("1773.96")
+    social_preferencyjny: Decimal = Decimal("420.86")
+    social_duzy_zus: Decimal = Decimal("1788.29")
 
 
 def calculate_social_zus(
@@ -37,10 +37,11 @@ def calculate_social_zus(
         return ZERO
     if regime is ZusRegime.PREFERENCYJNY:
         base = rates.social_preferencyjny
-        sickness = Decimal("35.00") if include_sickness else ZERO
+        sickness = Decimal("35.32") if include_sickness else ZERO
         return round_grosz(base + sickness)
+
     base = rates.social_duzy_zus
-    sickness = Decimal("127.49") if include_sickness else ZERO
+    sickness = Decimal("138.47") if include_sickness else ZERO
     return round_grosz(base + sickness)
 
 
