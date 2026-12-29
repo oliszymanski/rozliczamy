@@ -79,6 +79,39 @@ class TaxProfile(models.Model):
         )
 
     dashboard_layout = models.JSONField(default=dict, blank=True)
+    ZUS_START_CHOICES = [
+            ("ulga_na_start", "Ulga na start → Preferencyjny → Duży ZUS"),
+            ("preferencyjny", "Od razu Preferencyjny → Duży ZUS (bez ulgi na start)"),
+            ("duzy_zus", "Od razu Pełny / Duży ZUS"),
+        ]
+    zus_start_regime = models.CharField(
+        max_length=20,
+        choices=ZUS_START_CHOICES,
+        default="ulga_na_start",
+        verbose_name="Ścieżka startu ZUS",
+    )
+
+    bank_account = models.CharField(
+        max_length=40,
+        blank=True,
+        default="",
+        verbose_name="Firmowy numer rachunku bankowego",
+    )
+
+    zus_account_number = models.CharField(
+        max_length=40,
+        blank=True,
+        default="",
+        verbose_name="Indywidualny numer rachunku ZUS (NRS)",
+    )
+
+    tax_microaccount = models.CharField(
+        max_length=40,
+        blank=True,
+        default="",
+        verbose_name="Mikrorachunek podatkowy (US)",
+    )
+
     ksef_env = models.CharField(max_length=10, choices=KSEF_ENV_CHOICES, default="test")
     ksef_token = models.CharField(max_length=512, blank=True)
     ksef_token_expires_at = models.DateField(null=True, blank=True)
@@ -256,3 +289,25 @@ class LegalChange(models.Model):
 
     def __str__(self):
         return f"{self.eli_id}: {self.title[:60]}"
+
+
+
+class MonthlyPaymentStatus(models.Model):
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="monthly_payments",
+    )
+    tax_year = models.PositiveIntegerField()
+    month = models.PositiveSmallIntegerField()  # 1..12
+    zus_paid = models.BooleanField(default=False)
+    zus_paid_at = models.DateTimeField(null=True, blank=True)
+    tax_paid = models.BooleanField(default=False)
+    tax_paid_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        unique_together = ("owner", "tax_year", "month")
+        ordering = ["tax_year", "month"]
+
+    def __str__(self) -> str:
+        return f"{self.owner} {self.tax_year}-{self.month:02d} (ZUS={self.zus_paid}, US={self.tax_paid})"

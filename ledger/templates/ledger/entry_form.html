@@ -10,7 +10,7 @@
   <style>
     :root {
       --bg: #0c1017;
-      --surface: rgba(20, 26, 36, 0.88);
+      --surface: rgba(20, 26, 36, 0.90);
       --input-bg: rgba(12, 16, 23, 0.72);
       --text: #f8fafc;
       --text-muted: #94a3b8;
@@ -24,12 +24,12 @@
       --danger-border: rgba(239, 68, 68, 0.35);
       --danger-text: #fca5a5;
       --border: rgba(148, 163, 184, 0.16);
-      --glow: rgba(59, 130, 246, 0.18);
+      --glow: rgba(59, 130, 246, 0.22);
     }
 
     body.light-mode {
       --bg: #f6f7f9;
-      --surface: rgba(255, 255, 255, 0.94);
+      --surface: rgba(255, 255, 255, 0.96);
       --input-bg: #f8fafc;
       --text: #0f172a;
       --text-muted: #526071;
@@ -43,7 +43,7 @@
       --danger-border: #fecaca;
       --danger-text: #b91c1c;
       --border: rgba(15, 23, 42, 0.10);
-      --glow: rgba(37, 99, 235, 0.10);
+      --glow: rgba(37, 99, 235, 0.12);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -66,7 +66,7 @@
       z-index: 0;
       background:
         radial-gradient(620px circle at 18% 12%, var(--glow), transparent 60%),
-        radial-gradient(480px circle at 82% 88%, rgba(16, 185, 129, 0.08), transparent 60%);
+        radial-gradient(480px circle at 82% 88%, rgba(16, 185, 129, 0.09), transparent 60%);
     }
 
     .topbar {
@@ -142,7 +142,7 @@
       display: flex;
       justify-content: center;
       align-items: flex-start;
-      padding: 1.5rem 1.25rem 3.5rem;
+      padding: 1rem 1.25rem 3.5rem;
     }
 
     .form-card {
@@ -152,25 +152,91 @@
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
       border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 2rem 1.85rem;
-      box-shadow: 0 28px 60px -24px rgba(0, 0, 0, 0.45);
+      border-radius: 22px;
+      padding: 1.5rem 1.85rem 1.85rem;
+      box-shadow: 0 28px 60px -24px rgba(0, 0, 0, 0.48);
+    }
+
+    /* --- Instagram Stories Progress Bars --- */
+    .stories-progress {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 1.15rem;
+    }
+    .story-bar {
+      flex: 1;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.25);
+      overflow: hidden;
+      cursor: pointer;
+      border: none;
+      padding: 0;
+      position: relative;
+    }
+    .story-bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent), var(--mint));
+      transition: width 0.35s ease;
+    }
+    .story-bar.done .story-bar-fill,
+    .story-bar.active .story-bar-fill {
+      width: 100%;
+    }
+
+    .story-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 0.35rem;
+    }
+    .story-step-badge {
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+    .story-step-counter {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
     }
 
     .form-head {
-      margin-bottom: 1.5rem;
-      padding-bottom: 1.1rem;
+      margin-bottom: 1.35rem;
+      padding-bottom: 1rem;
       border-bottom: 1px solid var(--border);
     }
     .form-head h1 {
-      font-size: 1.5rem;
+      font-size: 1.45rem;
       font-weight: 800;
       letter-spacing: -0.025em;
+    }
+    .story-subtitle {
+      margin-top: 0.25rem;
+      font-size: 0.86rem;
+      color: var(--text-muted);
+    }
+
+    .story-slide {
+      display: none;
+      animation: storyIn 0.24s ease;
+    }
+    .story-slide.active {
+      display: block;
+    }
+    @keyframes storyIn {
+      from { opacity: 0; transform: translateX(10px); }
+      to { opacity: 1; transform: translateX(0); }
     }
 
     .messages {
       list-style: none;
-      margin-bottom: 1.25rem;
+      margin-bottom: 1.15rem;
       display: flex;
       flex-direction: column;
       gap: 0.5rem;
@@ -200,7 +266,7 @@
     .field label {
       font-size: 0.84rem;
       font-weight: 600;
-      margin-bottom: 0.38rem;
+      margin-bottom: 0.36rem;
       color: var(--text);
     }
     .field input[type="text"],
@@ -211,8 +277,8 @@
     .field select,
     .field textarea {
       width: 100%;
-      padding: 0.7rem 0.9rem;
-      border-radius: 10px;
+      padding: 0.72rem 0.92rem;
+      border-radius: 11px;
       border: 1px solid var(--border);
       background: var(--input-bg);
       color: var(--text);
@@ -223,7 +289,7 @@
     }
     .field input[type="file"] {
       padding: 0.55rem 0.7rem;
-      border-radius: 10px;
+      border-radius: 11px;
       border: 1px dashed var(--border);
       background: var(--input-bg);
       color: var(--text-muted);
@@ -241,7 +307,7 @@
       align-items: center;
       gap: 0.65rem;
       padding: 0.65rem 0.85rem;
-      border-radius: 10px;
+      border-radius: 11px;
       border: 1px solid var(--border);
       background: var(--input-bg);
     }
@@ -264,6 +330,47 @@
       list-style: none;
     }
 
+    .live-summary {
+      margin-top: 1.1rem;
+      padding: 0.85rem 1rem;
+      border-radius: 12px;
+      background: var(--info-bg);
+      border: 1px solid var(--info-border);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.5rem;
+      text-align: center;
+    }
+    .live-summary span {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .live-summary strong {
+      font-size: 0.98rem;
+      color: var(--text);
+    }
+
+    .story-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      margin-top: 1.65rem;
+      padding-top: 1.15rem;
+      border-top: 1px solid var(--border);
+    }
+    .story-nav-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.6rem;
+      margin-left: auto;
+    }
+
     .form-actions {
       display: flex;
       flex-wrap: wrap;
@@ -279,31 +386,38 @@
       align-items: center;
       justify-content: center;
       gap: 0.45rem;
-      padding: 0.72rem 1.25rem;
-      border-radius: 10px;
+      padding: 0.72rem 1.2rem;
+      border-radius: 11px;
       font-family: inherit;
-      font-size: 0.92rem;
+      font-size: 0.9rem;
       font-weight: 700;
       text-decoration: none;
       cursor: pointer;
       border: 1px solid transparent;
       transition: transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
     }
-    .btn:hover { transform: translateY(-1px); }
+    .btn:hover:not(:disabled) { transform: translateY(-1px); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
     .btn-primary {
       background: var(--accent);
       color: #fff;
       box-shadow: 0 10px 24px -10px var(--glow);
     }
-    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+
+    .btn-secondary {
+      background: var(--mint);
+      color: #fff;
+    }
+    .btn-secondary:hover:not(:disabled) { filter: brightness(1.06); }
 
     .btn-ceidg {
       background: var(--input-bg);
       color: var(--text);
       border-color: var(--border);
     }
-    .btn-ceidg:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-ceidg:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
 
     .btn-cancel {
       background: transparent;
@@ -313,6 +427,13 @@
       padding-right: 0.5rem;
     }
     .btn-cancel:hover { color: var(--text); }
+
+    .nip-row {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+    }
+    .nip-row input { flex: 1; }
   </style>
 </head>
 <body>
@@ -331,8 +452,25 @@
 
   <main class="form-wrap">
     <div class="form-card">
+      {% if is_invoice_form %}
+        <div class="stories-progress" id="storiesProgress">
+          <button type="button" class="story-bar active" data-step="0" aria-label="Krok 1"><div class="story-bar-fill"></div></button>
+          <button type="button" class="story-bar" data-step="1" aria-label="Krok 2"><div class="story-bar-fill"></div></button>
+          <button type="button" class="story-bar" data-step="2" aria-label="Krok 3"><div class="story-bar-fill"></div></button>
+          <button type="button" class="story-bar" data-step="3" aria-label="Krok 4"><div class="story-bar-fill"></div></button>
+          <button type="button" class="story-bar" data-step="4" aria-label="Krok 5"><div class="story-bar-fill"></div></button>
+        </div>
+        <div class="story-meta">
+          <span class="story-step-badge" id="storyStepLabel">Krok 1 • Podstawy</span>
+          <span class="story-step-counter" id="storyStepCounter">1 / 5</span>
+        </div>
+      {% endif %}
+
       <div class="form-head">
         <h1>{{ title }}</h1>
+        {% if is_invoice_form %}
+          <p class="story-subtitle" id="storySubtitle">Numer faktury, daty oraz waluta dokumentu.</p>
+        {% endif %}
       </div>
 
       {% if messages %}
@@ -351,132 +489,310 @@
         </ul>
       {% endif %}
 
-      <form method="post" enctype="multipart/form-data">
-              {% csrf_token %}
-              <div class="fields-grid">
-                {% for field in form %}
-                  {% if field.field.widget.input_type == "checkbox" %}
-                    <div class="field checkbox-field">
-                      {{ field }}
-                      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-                    </div>
-                  {% else %}
-                    <div class="field">
-                      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-                      {{ field }}
-                      {% if field.help_text %}
-                        <div class="field-help">{{ field.help_text }}</div>
-                      {% endif %}
-                      {% if field.errors %}
-                        <ul class="field-error">
-                          {% for error in field.errors %}<li>{{ error }}</li>{% endfor %}
-                        </ul>
-                      {% endif %}
-                    </div>
-                  {% endif %}
-                {% endfor %}
-              </div>
+      <form method="post" enctype="multipart/form-data" id="entryForm">
+        {% csrf_token %}
 
-              <div class="form-actions">
-                <button type="submit" class="btn btn-primary">Zapisz</button>
-                {% if is_invoice_form %}
-                  <button
-                    type="submit"
-                    name="send_ksef"
-                    value="1"
-                    class="btn btn-secondary"
-                    {% if not has_ksef_token %}disabled title="Najpierw dodaj token KSeF w ustawieniach"{% endif %}
-                  >
-                    ↗ Zapisz i wyślij do KSeF
-                  </button>
+        {% if is_invoice_form %}
+          <!-- Story 1: Podstawy faktury -->
+          <section class="story-slide active" data-step="0" data-label="Krok 1 • Podstawy" data-subtitle="Numer faktury, daty oraz waluta dokumentu.">
+            <div class="fields-grid">
+              {% for field in form %}
+                {% if field.name == "number" or field.name == "issue_date" or field.name == "sale_date" or field.name == "due_date" or field.name == "currency" %}
+                  <div class="field">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.help_text %}<div class="field-help">{{ field.help_text }}</div>{% endif %}
+                    {% if field.errors %}<ul class="field-error">{% for error in field.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+                  </div>
                 {% endif %}
-                {% if show_ceidg %}
-                  <button type="submit" name="fetch_ceidg" value="1" formnovalidate class="btn btn-ceidg">
-                    Pobierz dane z CEIDG
-                  </button>
+              {% endfor %}
+            </div>
+          </section>
+
+          <!-- Story 2: Nabywca -->
+          <section class="story-slide" data-step="1" data-label="Krok 2 • Nabywca" data-subtitle="Wpisz NIP, aby automatycznie pobrać dane z CEIDG, Białej Listy lub KRS.">
+            <div class="fields-grid">
+              {% for field in form %}
+                {% if field.name == "client_nip" %}
+                  <div class="field">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    <div class="nip-row">
+                      {{ field }}
+                      <button type="button" id="ceidgLookupBtn" class="btn btn-ceidg" style="white-space:nowrap;">Pobierz po NIP</button>
+                    </div>
+                    <div id="ceidgLookupStatus" class="field-help"></div>
+                    {% if field.errors %}<ul class="field-error">{% for error in field.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+                  </div>
+                {% elif field.name == "client_name" or field.name == "client_address" %}
+                  <div class="field">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.help_text %}<div class="field-help">{{ field.help_text }}</div>{% endif %}
+                    {% if field.errors %}<ul class="field-error">{% for error in field.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+                  </div>
                 {% endif %}
-                <a href="{% url 'dashboard' %}" class="btn btn-cancel">Anuluj</a>
-              </div>
-            </form>
+              {% endfor %}
+            </div>
+          </section>
+
+          <!-- Story 3: Pozycja na fakturze -->
+          <section class="story-slide" data-step="2" data-label="Krok 3 • Pozycja i kwota" data-subtitle="Opisz usługę lub towar — netto, VAT i brutto policzą się automatycznie.">
+            <div class="fields-grid">
+              {% for field in form %}
+                {% if field.name == "item_name" or field.name == "item_unit" or field.name == "item_quantity" or field.name == "item_unit_price_net" or field.name == "item_vat_rate" or field.name == "ryczalt_rate" %}
+                  <div class="field">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.help_text %}<div class="field-help">{{ field.help_text }}</div>{% endif %}
+                    {% if field.errors %}<ul class="field-error">{% for error in field.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+                  </div>
+                {% endif %}
+              {% endfor %}
+            </div>
+            <div class="live-summary">
+              <div><span>Netto</span><strong id="sumNet">0.00</strong></div>
+              <div><span>VAT</span><strong id="sumVat">0.00</strong></div>
+              <div><span>Brutto</span><strong id="sumGross">0.00</strong></div>
+            </div>
+          </section>
+
+          <!-- Story 4: Płatność i załącznik -->
+          <section class="story-slide" data-step="3" data-label="Krok 4 • Płatność" data-subtitle="Wybierz formę płatności, numer rachunku i opcjonalne uwagi.">
+            <div class="fields-grid">
+              {% for field in form %}
+                {% if field.name == "payment_method" or field.name == "bank_account" or field.name == "notes" or field.name == "attachment" %}
+                  <div class="field">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.help_text %}<div class="field-help">{{ field.help_text }}</div>{% endif %}
+                    {% if field.errors %}<ul class="field-error">{% for error in field.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+                  </div>
+                {% endif %}
+              {% endfor %}
+            </div>
+          </section>
+
+          <!-- Story 5: Dane KSeF FA(3) -->
+          <section class="story-slide" data-step="4" data-label="Krok 5 • KSeF FA(3)" data-subtitle="Wymagane znaczniki JST/GV oraz opcjonalne dane kontaktowe dla KSeF.">
+            <div class="fields-grid">
+              {% for field in form %}
+                {% if field.name == "client_is_jst" or field.name == "client_is_gv" or field.name == "client_correspondence_address" or field.name == "client_email" or field.name == "client_phone" or field.name == "client_number" %}
+                  <div class="field">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.help_text %}<div class="field-help">{{ field.help_text }}</div>{% endif %}
+                    {% if field.errors %}<ul class="field-error">{% for error in field.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+                  </div>
+                {% endif %}
+              {% endfor %}
+            </div>
+          </section>
+
+          <div class="story-nav">
+            <button type="button" id="storyPrevBtn" class="btn btn-ceidg" style="display:none;">← Wstecz</button>
+            <div class="story-nav-right">
+              <button type="button" id="storyNextBtn" class="btn btn-primary">Dalej →</button>
+              <button type="submit" id="storySaveBtn" class="btn btn-ceidg" style="display:none;">Zapisz</button>
+              <button
+                type="submit"
+                id="storySendBtn"
+                name="send_ksef"
+                value="1"
+                class="btn btn-secondary"
+                style="display:none;"
+                {% if not has_ksef_token %}disabled title="Najpierw dodaj token KSeF w ustawieniach"{% endif %}
+              >
+                ↗ Zapisz i wyślij do KSeF
+              </button>
+            </div>
+          </div>
+
+        {% else %}
+          <div class="fields-grid">
+            {% for field in form %}
+              {% if field.field.widget.input_type == "checkbox" %}
+                <div class="field checkbox-field">
+                  {{ field }}
+                  <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                </div>
+              {% else %}
+                <div class="field">
+                  <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                  {{ field }}
+                  {% if field.help_text %}<div class="field-help">{{ field.help_text }}</div>{% endif %}
+                  {% if field.errors %}<ul class="field-error">{% for error in field.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+                </div>
+              {% endif %}
+            {% endfor %}
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Zapisz</button>
+            {% if show_ceidg %}
+              <button type="submit" name="fetch_ceidg" value="1" formnovalidate class="btn btn-ceidg">
+                Pobierz dane z CEIDG
+              </button>
+            {% endif %}
+            <a href="{% url 'dashboard' %}" class="btn btn-cancel">Anuluj</a>
+          </div>
+        {% endif %}
+      </form>
     </div>
   </main>
 
   <script>
-      const themeBtn = document.getElementById("theme-toggle");
-      function applyTheme(isLight) {
-        document.body.classList.toggle("light-mode", isLight);
-        themeBtn.textContent = isLight ? "☾" : "☀";
-        localStorage.setItem("rozliczamy-theme", isLight ? "light" : "dark");
-      }
-      applyTheme(localStorage.getItem("rozliczamy-theme") === "light");
-      themeBtn.addEventListener("click", () => {
-        applyTheme(!document.body.classList.contains("light-mode"));
-      });
-    </script>
+    const themeBtn = document.getElementById("theme-toggle");
+    function applyTheme(isLight) {
+      document.body.classList.toggle("light-mode", isLight);
+      themeBtn.textContent = isLight ? "☾" : "☀";
+      localStorage.setItem("rozliczamy-theme", isLight ? "light" : "dark");
+    }
+    applyTheme(localStorage.getItem("rozliczamy-theme") === "light");
+    themeBtn.addEventListener("click", () => {
+      applyTheme(!document.body.classList.contains("light-mode"));
+    });
+  </script>
 
-    {% if is_invoice_form %}
-      <script>
-        (function () {
-          const nipInput = document.querySelector('input[name="client_nip"]');
-          const nameInput = document.querySelector('input[name="client_name"]');
-          const addrInput = document.querySelector('input[name="client_address"]');
-          if (!nipInput) return;
+  {% if is_invoice_form %}
+    <script>
+      (function () {
+        const slides = Array.from(document.querySelectorAll(".story-slide"));
+        const bars = Array.from(document.querySelectorAll(".story-bar"));
+        const labelEl = document.getElementById("storyStepLabel");
+        const counterEl = document.getElementById("storyStepCounter");
+        const subtitleEl = document.getElementById("storySubtitle");
+        const prevBtn = document.getElementById("storyPrevBtn");
+        const nextBtn = document.getElementById("storyNextBtn");
+        const saveBtn = document.getElementById("storySaveBtn");
+        const sendBtn = document.getElementById("storySendBtn");
 
-          const wrap = document.createElement("div");
-          wrap.style.display = "flex";
-          wrap.style.gap = "0.5rem";
-          wrap.style.alignItems = "center";
+        let currentStep = 0;
 
-          nipInput.parentNode.insertBefore(wrap, nipInput);
-          wrap.appendChild(nipInput);
-          nipInput.style.flex = "1";
+        // If Django returned server-side validation errors, jump directly to that step
+        const firstErrIdx = slides.findIndex((s) => s.querySelector(".field-error"));
+        if (firstErrIdx !== -1) currentStep = firstErrIdx;
 
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.textContent = "Pobierz z CEIDG";
-          btn.className = "btn btn-ceidg";
-          btn.style.whiteSpace = "nowrap";
-          wrap.appendChild(btn);
+        function showStep(idx) {
+          currentStep = Math.max(0, Math.min(slides.length - 1, idx));
+          slides.forEach((slide, i) => slide.classList.toggle("active", i === currentStep));
+          bars.forEach((bar, i) => {
+            bar.classList.toggle("done", i < currentStep);
+            bar.classList.toggle("active", i === currentStep);
+          });
 
-          const status = document.createElement("div");
-          status.style.fontSize = "0.82rem";
-          status.style.marginTop = "0.35rem";
-          wrap.parentNode.appendChild(status);
+          const activeSlide = slides[currentStep];
+          labelEl.textContent = activeSlide.dataset.label || "";
+          subtitleEl.textContent = activeSlide.dataset.subtitle || "";
+          counterEl.textContent = `${currentStep + 1} / ${slides.length}`;
 
-          btn.addEventListener("click", async () => {
+          const isLast = currentStep === slides.length - 1;
+          prevBtn.style.display = currentStep === 0 ? "none" : "inline-flex";
+          nextBtn.style.display = isLast ? "none" : "inline-flex";
+          saveBtn.style.display = isLast ? "inline-flex" : "none";
+          sendBtn.style.display = isLast ? "inline-flex" : "none";
+        }
+
+        function validateCurrentStep() {
+          const fields = slides[currentStep].querySelectorAll("input, select, textarea");
+          for (const el of fields) {
+            if (!el.checkValidity()) {
+              el.reportValidity();
+              return false;
+            }
+          }
+          return true;
+        }
+
+        nextBtn.addEventListener("click", () => {
+          if (validateCurrentStep()) showStep(currentStep + 1);
+        });
+        prevBtn.addEventListener("click", () => showStep(currentStep - 1));
+
+        bars.forEach((bar) => {
+          bar.addEventListener("click", () => {
+            const target = Number(bar.dataset.step);
+            if (target < currentStep || validateCurrentStep()) {
+              showStep(target);
+            }
+          });
+        });
+
+        // Live Netto / VAT / Brutto preview on Step 3
+        const qtyInput = document.querySelector('input[name="item_quantity"]');
+        const priceInput = document.querySelector('input[name="item_unit_price_net"]');
+        const vatSelect = document.querySelector('select[name="item_vat_rate"]');
+        const currencySelect = document.querySelector('select[name="currency"]');
+        const sumNet = document.getElementById("sumNet");
+        const sumVat = document.getElementById("sumVat");
+        const sumGross = document.getElementById("sumGross");
+
+        function updateTotals() {
+          if (!qtyInput || !priceInput || !vatSelect) return;
+          const qty = parseFloat(String(qtyInput.value).replace(",", ".")) || 0;
+          const price = parseFloat(String(priceInput.value).replace(",", ".")) || 0;
+          const rateMap = { "23": 0.23, "8": 0.08, "5": 0.05 };
+          const vatRate = rateMap[vatSelect.value] ?? 0;
+          const cur = currencySelect ? currencySelect.value : "PLN";
+
+          const net = qty * price;
+          const vat = net * vatRate;
+          const gross = net + vat;
+          sumNet.textContent = `${net.toFixed(2)} ${cur}`;
+          sumVat.textContent = `${vat.toFixed(2)} ${cur}`;
+          sumGross.textContent = `${gross.toFixed(2)} ${cur}`;
+        }
+
+        [qtyInput, priceInput, vatSelect, currencySelect].forEach((el) => {
+          if (el) el.addEventListener("input", updateTotals);
+          if (el) el.addEventListener("change", updateTotals);
+        });
+        updateTotals();
+
+        // Inline NIP lookup (CEIDG / Biała Lista / KRS)
+        const lookupBtn = document.getElementById("ceidgLookupBtn");
+        const lookupStatus = document.getElementById("ceidgLookupStatus");
+        const nipInput = document.querySelector('input[name="client_nip"]');
+        const nameInput = document.querySelector('input[name="client_name"]');
+        const addrInput = document.querySelector('input[name="client_address"]');
+
+        if (lookupBtn && nipInput) {
+          lookupBtn.addEventListener("click", async () => {
             const nip = nipInput.value.trim();
             if (!nip) {
-              status.style.color = "#ef4444";
-              status.textContent = "Wpisz najpierw NIP nabywcy.";
+              lookupStatus.style.color = "#ef4444";
+              lookupStatus.textContent = "Wpisz najpierw NIP nabywcy.";
               return;
             }
-            btn.disabled = true;
-            btn.textContent = "Pobieram...";
-            status.textContent = "";
+            lookupBtn.disabled = true;
+            lookupBtn.textContent = "Pobieram...";
+            lookupStatus.textContent = "";
 
             try {
               const resp = await fetch(`{% url 'lookup_ceidg_json' %}?nip=${encodeURIComponent(nip)}`);
               const data = await resp.json();
               if (!resp.ok || !data.ok) {
-                status.style.color = "#ef4444";
-                status.textContent = data.error || "Nie udało się pobrać danych z CEIDG.";
+                lookupStatus.style.color = "#ef4444";
+                lookupStatus.textContent = data.error || "Nie udało się pobrać danych.";
                 return;
               }
               if (data.nip) nipInput.value = data.nip;
               if (data.company_name && nameInput) nameInput.value = data.company_name;
               if (data.address && addrInput) addrInput.value = data.address;
-              status.style.color = "#10b981";
-              status.textContent = `Pobrano dane dla NIP ${data.nip}.`;
-            } catch (err) {
-              status.style.color = "#ef4444";
-              status.textContent = "Błąd połączenia podczas pobierania danych z CEIDG.";
+              lookupStatus.style.color = "#10b981";
+              lookupStatus.textContent = `Pobrano dane (${(data.source || "").toUpperCase()}) dla NIP ${data.nip}.`;
+            } catch (_) {
+              lookupStatus.style.color = "#ef4444";
+              lookupStatus.textContent = "Błąd połączenia podczas pobierania danych.";
             } finally {
-              btn.disabled = false;
-              btn.textContent = "Pobierz z CEIDG";
+              lookupBtn.disabled = false;
+              lookupBtn.textContent = "Pobierz po NIP";
             }
           });
-        })();
-      </script>
-    {% endif %}
+        }
+
+        showStep(currentStep);
+      })();
+    </script>
+  {% endif %}
 </body>
 </html>

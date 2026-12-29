@@ -24,4 +24,5 @@ urlpatterns = [
     path("dashboard/layout/", views.save_dashboard_layout, name="save_dashboard_layout"),
     path("export/csv/<str:dataset>/", views.export_csv, name="export_csv"),
     path("ceidg/lookup/", views.lookup_ceidg_json, name="lookup_ceidg_json"),
+    path("dashboard/payment-status/", views.toggle_monthly_payment, name="toggle_monthly_payment"),
 ]

@@ -1,58 +1,33 @@
 from __future__ import annotations
 
-import json
-from decimal import Decimal
-
 import csv
+import json
+import re
+from datetime import date
+from decimal import Decimal
 
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
-from django.contrib.auth.forms import UserCreationForm
 from django.db import transaction
-from django.http import HttpResponse
-from django.shortcuts import redirect, render
-
-from ledger.forms import ExpenseForm, InvoiceForm, JsonImportForm, TaxProfileForm
-from ledger.models import Expense, Invoice, TaxProfile
-from ledger.schemas import (
-    ExpenseSchema,
-    InvoiceSchema,
-    RozliczamyBackupSchema,
-    TaxProfileSchema,
-)
-
-from django.http import JsonResponse
-
-from ledger.ksef_client import KsefError, sync_all_invoices
-
-from ledger.models import LegalChange
-from ledger.tax_calendar import build_payment_calendar
-
-from datetime import date
+from django.http import HttpResponse, JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
-from ledger.forms import KsefSettingsForm, RegisterWithKsefForm, SidebarProfileForm
-from decimal import Decimal
-from ledger.models import KsefInvoice
+
+from ledger.ksef_client import KsefError, fetch_invoice_xml, send_invoice_xml, sync_all_invoices
+from ledger.ksef_xml import build_fa3_xml
 
 from ledger.ceidg import CeidgError, fetch_company_by_nip
-
-from ledger.zus_export import build_zus_dra_xml, build_zus_zza_xml
-
-from tax_engine import (
-    ZusRegime,
-    calculate_health_insurance_liniowy,
-    calculate_health_insurance_ryczalt,
-    calculate_health_insurance_skala,
-    calculate_liniowy_advance,
-    calculate_ryczalt_advance,
-    calculate_skala_advance,
-    calculate_social_zus,
+from ledger.company_lookup import CompanyLookupError, fetch_company_unified
+from ledger.forms import (
+    ExpenseForm,
+    InvoiceForm,
+    JsonImportForm,
+    KsefSettingsForm,
+    RegisterWithKsefForm,
+    SidebarProfileForm,
+    TaxProfileForm,
 )
-
-import re
-from django.shortcuts import get_object_or_404
-
 from ledger.invoice_pdf import (
     InvoiceLineItem,
     PdfInvoiceContext,
@@ -60,8 +35,63 @@ from ledger.invoice_pdf import (
     parse_fa_xml_to_context,
     render_invoice_pdf_bytes,
 )
-from ledger.ksef_client import fetch_invoice_xml
+from ledger.ksef_client import KsefError, fetch_invoice_xml, sync_all_invoices
+from ledger.models import (
+    Expense,
+    Invoice,
+    KsefInvoice,
+    LegalChange,
+    MonthlyPaymentStatus,
+    TaxProfile,
+)
+from ledger.schemas import (
+    ExpenseSchema,
+    InvoiceSchema,
+    RozliczamyBackupSchema,
+    TaxProfileSchema,
+)
+from ledger.tax_calendar import build_payment_calendar
+from ledger.validators import generate_tax_microaccount, is_valid_pl_nip
+from ledger.zus_export import build_zus_dra_xml, build_zus_zza_xml
+from tax_engine import (
+    ZusRegime,
+    build_zus_schedule_summary,
+    calculate_health_insurance_liniowy,
+    calculate_health_insurance_ryczalt,
+    calculate_health_insurance_skala,
+    calculate_liniowy_advance,
+    calculate_ryczalt_advance,
+    calculate_skala_advance,
+    calculate_social_zus,
+    calculate_social_zus_for_month,
+    min_health_for_month,
+    ryczalt_health_for_month,
+)
 
+MONTH_NAMES_PL = {
+    1: "Styczeń",
+    2: "Luty",
+    3: "Marzec",
+    4: "Kwiecień",
+    5: "Maj",
+    6: "Czerwiec",
+    7: "Lipiec",
+    8: "Sierpień",
+    9: "Wrzesień",
+    10: "Październik",
+    11: "Listopad",
+    12: "Grudzień",
+}
+
+ALLOWED_DASHBOARD_WIDGETS = {
+    "monthly",
+    "comparison",
+    "invoices",
+    "expenses",
+    "calendar_law",
+    "zus_docs",
+    "analytics",
+}
 
 
 def landing(request):
@@ -97,15 +127,14 @@ def register(request):
 
 @login_required
 def dashboard(request):
+    """Główny panel z KPI, mini-podglądem rozliczeń miesięcznych, porównaniem form, fakturami i kosztami."""
     raw_year = request.GET.get("year")
     try:
         selected_year = int(raw_year) if raw_year else 2026
     except ValueError:
         selected_year = 2026
-    profile, _ = TaxProfile.objects.get_or_create(owner=request.user, tax_year=selected_year)
-    """Główny panel z KPI, mini-podglądem rozliczeń miesięcznych, porównaniem form, fakturami i kosztami."""
 
-    profile, _ = TaxProfile.objects.get_or_create(owner=request.user, tax_year=2026)
+    profile, _ = TaxProfile.objects.get_or_create(owner=request.user, tax_year=selected_year)
     invoices = Invoice.objects.filter(owner=request.user, issue_date__year=profile.tax_year)
     expenses = Expense.objects.filter(owner=request.user, issue_date__year=profile.tax_year)
 
@@ -125,15 +154,20 @@ def dashboard(request):
     social_zus_yearly = social_zus_monthly * Decimal("12")
 
     tax_deadlines = build_payment_calendar(
-            settlement_period=profile.settlement_period,
-            tax_form=profile.tax_form,
-            months_ahead=4,
-        )
-
+        settlement_period=profile.settlement_period,
+        tax_form=profile.tax_form,
+        months_ahead=4,
+    )
     legal_changes = LegalChange.objects.all()[:5]
 
-    # 1. Rozliczenia miesięczne (skrócone do 12 wierszy dla karty na dashboardzie)
+    # 1. Rozliczenia miesięczne (12 wierszy dla karty na dashboardzie)
     monthly_rows = []
+    payment_statuses = {
+        ps.month: ps
+        for ps in MonthlyPaymentStatus.objects.filter(
+            owner=request.user, tax_year=profile.tax_year
+        )
+    }
     revenue_ytd = Decimal("0.00")
     costs_ytd = Decimal("0.00")
     zus_social_ytd = Decimal("0.00")
@@ -182,36 +216,69 @@ def dashboard(request):
 
         prev_month_income = max(Decimal("0.00"), rev_m - cost_m - social_zus_monthly)
         total_to_pay_m = social_zus_monthly + health_m + tax_res.advance_to_pay
+
+        ps = payment_statuses.get(month)
         monthly_rows.append(
             {
+                "month_num": month,
                 "month_name": MONTH_NAMES_PL[month],
                 "revenue": rev_m,
+                "social_zus": social_zus_monthly,
+                "health": health_m,
+                "zus_total": social_zus_monthly + health_m,
                 "tax_advance": tax_res.advance_to_pay,
                 "total_to_pay": total_to_pay_m,
                 "net_left": rev_m - cost_m - total_to_pay_m,
+                "zus_paid": bool(ps and ps.zus_paid),
+                "tax_paid": bool(ps and ps.tax_paid),
             }
         )
+
+    current_month = date.today().month if profile.tax_year == date.today().year else 12
+    current_row = monthly_rows[current_month - 1]
+    zus_due_current = current_row["zus_total"]
+    tax_due_current = current_row["tax_advance"]
+    current_zus_paid = current_row["zus_paid"]
+    current_tax_paid = current_row["tax_paid"]
 
     # 2. Porównanie 3 form opodatkowania (rocznie)
     income_after_costs = max(Decimal("0.00"), total_revenue - total_costs - social_zus_yearly)
     skala_health_y = calculate_health_insurance_skala(income_after_costs / Decimal("12")) * Decimal("12")
-    skala_tax_y = calculate_skala_advance(12, total_revenue, total_costs, social_zus_yearly, Decimal("0.00")).tax_due_ytd
+    skala_tax_y = calculate_skala_advance(
+        12, total_revenue, total_costs, social_zus_yearly, Decimal("0.00")
+    ).tax_due_ytd
 
     liniowy_health_y = calculate_health_insurance_liniowy(income_after_costs / Decimal("12")) * Decimal("12")
-    liniowy_tax_y = calculate_liniowy_advance(12, total_revenue, total_costs, social_zus_yearly, liniowy_health_y, Decimal("0.00")).tax_due_ytd
+    liniowy_tax_y = calculate_liniowy_advance(
+        12, total_revenue, total_costs, social_zus_yearly, liniowy_health_y, Decimal("0.00")
+    ).tax_due_ytd
 
     ryczalt_health_y = calculate_health_insurance_ryczalt(total_revenue) * Decimal("12")
-    ryczalt_tax_y = calculate_ryczalt_advance(12, total_revenue, profile.default_ryczalt_rate, social_zus_yearly, ryczalt_health_y).tax_due_ytd
+    ryczalt_tax_y = calculate_ryczalt_advance(
+        12, total_revenue, profile.default_ryczalt_rate, social_zus_yearly, ryczalt_health_y
+    ).tax_due_ytd
 
     comparisons = [
-        {"name": "Skala (12%/32%)", "burden": skala_tax_y + skala_health_y + social_zus_yearly, "net_left": total_revenue - total_costs - skala_tax_y - skala_health_y - social_zus_yearly},
-        {"name": "Liniowy (19%)", "burden": liniowy_tax_y + liniowy_health_y + social_zus_yearly, "net_left": total_revenue - total_costs - liniowy_tax_y - liniowy_health_y - social_zus_yearly},
-        {"name": f"Ryczałt ({profile.default_ryczalt_rate * 100:.1f}%)", "burden": ryczalt_tax_y + ryczalt_health_y + social_zus_yearly, "net_left": total_revenue - total_costs - ryczalt_tax_y - ryczalt_health_y - social_zus_yearly},
+        {
+            "name": "Skala (12%/32%)",
+            "burden": skala_tax_y + skala_health_y + social_zus_yearly,
+            "net_left": total_revenue - total_costs - skala_tax_y - skala_health_y - social_zus_yearly,
+        },
+        {
+            "name": "Liniowy (19%)",
+            "burden": liniowy_tax_y + liniowy_health_y + social_zus_yearly,
+            "net_left": total_revenue - total_costs - liniowy_tax_y - liniowy_health_y - social_zus_yearly,
+        },
+        {
+            "name": f"Ryczałt ({profile.default_ryczalt_rate * 100:.1f}%)",
+            "burden": ryczalt_tax_y + ryczalt_health_y + social_zus_yearly,
+            "net_left": total_revenue - total_costs - ryczalt_tax_y - ryczalt_health_y - social_zus_yearly,
+        },
     ]
     best_form = max(comparisons, key=lambda c: c["net_left"])["name"]
 
     # KPI bieżącej formy
-    health_monthly = monthly_rows[-1]["total_to_pay"] - social_zus_monthly - monthly_rows[-1]["tax_advance"]
+    health_monthly = current_row["health"]
     est_tax_ytd = sum((r["tax_advance"] for r in monthly_rows), Decimal("0.00"))
 
     # Expenses grouped by category (for the bottom breakdown chart)
@@ -223,7 +290,7 @@ def dashboard(request):
         )
     sorted_categories = sorted(
         category_totals.items(), key=lambda item: item[1], reverse=True
-        )
+    )
 
     # Cumulative revenue, costs, and net left over the year
     cum_revenue = []
@@ -242,6 +309,8 @@ def dashboard(request):
 
     chart_data_json = json.dumps(
         {
+            "paid_zus": [bool(r["zus_paid"]) for r in monthly_rows],
+            "paid_tax": [bool(r["tax_paid"]) for r in monthly_rows],
             "labels": [r["month_name"][:3] for r in monthly_rows],
             "revenue": [float(r["revenue"]) for r in monthly_rows],
             "costs": [float(cost_by_month[m]) for m in range(1, 13)],
@@ -271,17 +340,17 @@ def dashboard(request):
                 "net_left": cum_net,
             },
         }
-        )
+    )
+
     ksef_days_left = None
     if profile.ksef_token_expires_at:
         ksef_days_left = (profile.ksef_token_expires_at - date.today()).days
 
     ksef_sent_invoices = (
-            KsefInvoice.objects.filter(owner=request.user, direction="issued")
-            if profile.ksef_token
-            else []
-        )
-
+        KsefInvoice.objects.filter(owner=request.user, direction="issued")
+        if profile.ksef_token
+        else []
+    )
     ksef_received_invoices = (
         KsefInvoice.objects.filter(owner=request.user, direction="received")
         if profile.ksef_token
@@ -311,12 +380,31 @@ def dashboard(request):
         "tax_deadlines": tax_deadlines,
         "legal_changes": legal_changes,
         "has_income": total_revenue > Decimal("0.00"),
-        "is_invoice_form": True,
         "has_ksef_token": bool(profile.ksef_token),
+        "current_month": current_month,
+        "current_month_name": current_row["month_name"],
+        "zus_due_current": zus_due_current,
+        "tax_due_current": tax_due_current,
+        "current_zus_paid": current_zus_paid,
+        "current_tax_paid": current_tax_paid,
     }
-
     return render(request, "ledger/dashboard.html", context)
 
+
+def _submit_invoice_to_ksef(invoice: Invoice, profile: TaxProfile, ksef_extra: dict | None = None) -> str:
+    xml_str = build_fa3_xml(profile, invoice, ksef_extra=ksef_extra)
+    ksef_number = send_invoice_xml(
+        env=profile.ksef_env,
+        nip=profile.nip,
+        ksef_token=profile.ksef_token,
+        invoice_xml=xml_str,
+    )
+    invoice.ksef_reference = ksef_number
+    invoice.ksef_xml = xml_str
+    invoice.source = "ksef"
+    invoice.ksef_sent_at = timezone.now()
+    invoice.save(update_fields=["ksef_reference", "ksef_xml", "source", "ksef_sent_at"])
+    return ksef_number
 
 
 @login_required
@@ -330,6 +418,15 @@ def add_invoice(request):
             invoice.owner = request.user
             invoice.save()
 
+            ksef_extra = {
+                "corresp_address": form.cleaned_data.get("client_correspondence_address", ""),
+                "email": form.cleaned_data.get("client_email", ""),
+                "phone": form.cleaned_data.get("client_phone", ""),
+                "client_number": form.cleaned_data.get("client_number", ""),
+                "is_jst": form.cleaned_data.get("client_is_jst", "2"),
+                "is_gv": form.cleaned_data.get("client_is_gv", "2"),
+            }
+
             if "send_ksef" in request.POST:
                 if not profile.ksef_token:
                     messages.warning(
@@ -337,16 +434,17 @@ def add_invoice(request):
                         f"Zapisano fakturę {invoice.number}, ale najpierw dodaj token KSeF w ustawieniach, aby ją wysłać.",
                     )
                 else:
-                    # Placeholder — matches your existing send_invoice_ksef() behavior
-                    invoice.ksef_reference = (
-                        f"TE-{profile.nip or 'NIP'}-{invoice.issue_date:%Y%m%d}-{invoice.pk}"
-                    )
-                    invoice.ksef_sent_at = timezone.now()
-                    invoice.save(update_fields=["ksef_reference", "ksef_sent_at"])
-                    messages.success(
-                        request,
-                        f"Dodano fakturę {invoice.number} i oznaczono do wysyłki KSeF ({invoice.ksef_reference}).",
-                    )
+                    try:
+                        ksef_no = _submit_invoice_to_ksef(invoice, profile, ksef_extra=ksef_extra)
+                        messages.success(
+                            request,
+                            f"Wysłano fakturę {invoice.number} do KSeF ({ksef_no}).",
+                        )
+                    except KsefError as exc:
+                        messages.error(
+                            request,
+                            f"Zapisano fakturę {invoice.number}, ale wysyłka do KSeF nie powiodła się: {exc}",
+                        )
             else:
                 messages.success(request, f"Dodano fakturę {invoice.number}.")
             return redirect("dashboard")
@@ -363,7 +461,6 @@ def add_invoice(request):
             "has_ksef_token": bool(profile.ksef_token),
         },
     )
-
 
 @login_required
 def add_expense(request):
@@ -385,11 +482,10 @@ def edit_profile(request):
     profile, _ = TaxProfile.objects.get_or_create(owner=request.user, tax_year=2026)
 
     if request.method == "POST":
-        # User clicked "Pobierz dane z CEIDG"
         if "fetch_ceidg" in request.POST:
             raw_nip = request.POST.get("nip", "")
             try:
-                data = fetch_company_by_nip(raw_nip)
+                data = fetch_company_unified(raw_nip)
                 profile.nip = data.nip
                 if data.company_name:
                     profile.company_name = data.company_name
@@ -403,13 +499,12 @@ def edit_profile(request):
                 profile.save()
                 messages.success(
                     request,
-                    f"Pobrano dane z CEIDG dla NIP {data.nip} ({data.company_name}).",
+                    f"Pobrano dane ({data.source.upper()}) dla NIP {data.nip} ({data.company_name}).",
                 )
-            except CeidgError as exc:
+            except CompanyLookupError as exc:
                 messages.error(request, str(exc))
             return redirect("edit_profile")
 
-        # Regular profile save
         form = TaxProfileForm(request.POST, instance=profile)
         if form.is_valid():
             form.save()
@@ -427,6 +522,7 @@ def edit_profile(request):
             "show_ceidg": True,
         },
     )
+
 
 @login_required
 def export_json(request):
@@ -542,8 +638,14 @@ def import_json(request):
 
 @login_required
 def compare_tax_forms(request):
-    """Porównuje roczny podatek i składki dla Skali, Liniowego i Ryczałtu na bieżących danych."""
-    profile, _ = TaxProfile.objects.get_or_create(owner=request.user, tax_year=2026)
+    """Szczegółowe porównanie Skali, Liniowego i Ryczałtu z pełnym rozpisaniem obliczeń i uzasadnieniem."""
+    raw_year = request.GET.get("year")
+    try:
+        selected_year = int(raw_year) if raw_year else date.today().year
+    except ValueError:
+        selected_year = date.today().year
+
+    profile, _ = TaxProfile.objects.get_or_create(owner=request.user, tax_year=selected_year)
     invoices = Invoice.objects.filter(owner=request.user, issue_date__year=profile.tax_year)
     expenses = Expense.objects.filter(owner=request.user, issue_date__year=profile.tax_year)
 
@@ -556,66 +658,194 @@ def compare_tax_forms(request):
     )
     social_zus_yearly = social_zus_monthly * Decimal("12")
 
-    # 1. Skala podatkowa (szacunek roczny)
-    income_after_costs = max(Decimal("0.00"), total_revenue - total_costs - social_zus_yearly)
-    skala_health_yearly = calculate_health_insurance_skala(income_after_costs / Decimal("12")) * Decimal("12")
-    skala_tax = calculate_skala_advance(
+    zero = Decimal("0.00")
+    cost_ratio = (total_costs / total_revenue * Decimal("100")) if total_revenue > zero else zero
+    income_after_costs = max(zero, total_revenue - total_costs - social_zus_yearly)
+
+    # --- 1. Skala podatkowa (12% / 32%) ---
+    skala_health_y = calculate_health_insurance_skala(income_after_costs / Decimal("12")) * Decimal("12")
+    skala_res = calculate_skala_advance(
         month=12,
         revenue_ytd=total_revenue,
         costs_ytd=total_costs,
         zus_social_ytd=social_zus_yearly,
-        previous_advances_paid=Decimal("0.00"),
-    ).tax_due_ytd
+        previous_advances_paid=zero,
+    )
+    skala_tax = skala_res.tax_due_ytd
+    skala_base = income_after_costs
+    skala_note = (
+        "Dochód mieści się w kwocie wolnej 30 000 zł (0% PIT)."
+        if skala_base <= Decimal("30000.00")
+        else (
+            "Dochód mieści się w I progu (12% powyżej 30 000 zł)."
+            if skala_base <= Decimal("120000.00")
+            else "Część dochodu powyżej 120 000 zł wchodzi w II próg (32%)."
+        )
+    )
 
-    # 2. Podatek liniowy (szacunek roczny)
-    liniowy_health_yearly = calculate_health_insurance_liniowy(income_after_costs / Decimal("12")) * Decimal("12")
-    liniowy_tax = calculate_liniowy_advance(
+    # --- 2. Podatek liniowy (19%) ---
+    liniowy_health_y = calculate_health_insurance_liniowy(income_after_costs / Decimal("12")) * Decimal("12")
+    liniowy_res = calculate_liniowy_advance(
         month=12,
         revenue_ytd=total_revenue,
         costs_ytd=total_costs,
         zus_social_ytd=social_zus_yearly,
-        health_insurance_paid_ytd=liniowy_health_yearly,
-        previous_advances_paid=Decimal("0.00"),
-    ).tax_due_ytd
+        health_insurance_paid_ytd=liniowy_health_y,
+        previous_advances_paid=zero,
+    )
+    liniowy_tax = liniowy_res.tax_due_ytd
+    liniowy_base = getattr(liniowy_res, "tax_base", income_after_costs)
 
-    # 3. Ryczałt (szacunek roczny)
-    ryczalt_health_yearly = calculate_health_insurance_ryczalt(total_revenue) * Decimal("12")
-    ryczalt_tax = calculate_ryczalt_advance(
+    # --- 3. Ryczałt ---
+    ryczalt_pct = profile.default_ryczalt_rate * Decimal("100")
+    ryczalt_health_y = calculate_health_insurance_ryczalt(total_revenue) * Decimal("12")
+    ryczalt_health_deducted = (ryczalt_health_y * Decimal("0.5")).quantize(Decimal("0.01"))
+    ryczalt_res = calculate_ryczalt_advance(
         month=12,
         revenue_month=total_revenue,
         ryczalt_rate=profile.default_ryczalt_rate,
         zus_social_month=social_zus_yearly,
-        health_insurance_paid_month=ryczalt_health_yearly,
-    ).tax_due_ytd
+        health_insurance_paid_month=ryczalt_health_y,
+    )
+    ryczalt_tax = ryczalt_res.tax_due_ytd
+    ryczalt_base = max(zero, total_revenue - social_zus_yearly - ryczalt_health_deducted)
+    if total_revenue <= Decimal("60000.00"):
+        ryczalt_tier_note = "I próg zdrowotnej (przychód ≤ 60 000 zł)."
+    elif total_revenue <= Decimal("300000.00"):
+        ryczalt_tier_note = "II próg zdrowotnej (60 000 – 300 000 zł)."
+    else:
+        ryczalt_tier_note = "III próg zdrowotnej (przychód > 300 000 zł)."
+
+    def _pack(code, name, short_name, tax, health, health_deducted, costs_used, base, rule_note):
+        burden = tax + health + social_zus_yearly
+        net_left = total_revenue - total_costs - burden
+        eff_rate = (burden / total_revenue * Decimal("100")) if total_revenue > zero else zero
+        return {
+            "code": code,
+            "name": name,
+            "short_name": short_name,
+            "is_current": profile.tax_form == code,
+            "costs_used": costs_used,
+            "costs_ignored": code == "ryczalt",
+            "zus": social_zus_yearly,
+            "health": health,
+            "health_deducted": health_deducted,
+            "tax_base": base,
+            "tax": tax,
+            "total_burden": burden,
+            "net_left": net_left,
+            "net_left_monthly": (net_left / Decimal("12")).quantize(Decimal("0.01")),
+            "effective_rate": eff_rate.quantize(Decimal("0.1")),
+            "rule_note": rule_note,
+        }
 
     comparisons = [
-        {
-            "name": "Skala podatkowa (12% / 32%)",
-            "tax": skala_tax,
-            "health": skala_health_yearly,
-            "zus": social_zus_yearly,
-            "total_burden": skala_tax + skala_health_yearly + social_zus_yearly,
-            "net_left": total_revenue - total_costs - skala_tax - skala_health_yearly - social_zus_yearly,
-        },
-        {
-            "name": "Podatek liniowy (19%)",
-            "tax": liniowy_tax,
-            "health": liniowy_health_yearly,
-            "zus": social_zus_yearly,
-            "total_burden": liniowy_tax + liniowy_health_yearly + social_zus_yearly,
-            "net_left": total_revenue - total_costs - liniowy_tax - liniowy_health_yearly - social_zus_yearly,
-        },
-        {
-            "name": f"Ryczałt ({profile.default_ryczalt_rate * 100:.1f}%)",
-            "tax": ryczalt_tax,
-            "health": ryczalt_health_yearly,
-            "zus": social_zus_yearly,
-            "total_burden": ryczalt_tax + ryczalt_health_yearly + social_zus_yearly,
-            "net_left": total_revenue - total_costs - ryczalt_tax - ryczalt_health_yearly - social_zus_yearly,
-        },
+        _pack(
+            "skala",
+            "Skala podatkowa (12% / 32%)",
+            "Skala (12%/32%)",
+            skala_tax,
+            skala_health_y,
+            zero,
+            total_costs,
+            skala_base,
+            skala_note,
+        ),
+        _pack(
+            "liniowy",
+            "Podatek liniowy (19%)",
+            "Liniowy (19%)",
+            liniowy_tax,
+            liniowy_health_y,
+            min(liniowy_health_y, max(zero, income_after_costs - liniowy_base)),
+            total_costs,
+            liniowy_base,
+            "Stała stawka 19% niezależnie od wysokości dochodu; brak kwoty wolnej.",
+        ),
+        _pack(
+            "ryczalt",
+            f"Ryczałt ({ryczalt_pct:.1f}%)",
+            f"Ryczałt ({ryczalt_pct:.1f}%)",
+            ryczalt_tax,
+            ryczalt_health_y,
+            ryczalt_health_deducted,
+            zero,
+            ryczalt_base,
+            f"Koszty KUP nie pomniejszają podatku. {ryczalt_tier_note}",
+        ),
     ]
 
-    best = max(comparisons, key=lambda c: c["net_left"])
+    ranked = sorted(comparisons, key=lambda c: c["net_left"], reverse=True)
+    best = ranked[0]
+    current_obj = next((c for c in comparisons if c["is_current"]), None)
+
+    for item in comparisons:
+        item["diff_vs_best"] = (best["net_left"] - item["net_left"]).quantize(Decimal("0.01"))
+        item["diff_vs_best_monthly"] = (item["diff_vs_best"] / Decimal("12")).quantize(Decimal("0.01"))
+        item["is_best"] = item["code"] == best["code"]
+
+    # --- Human-readable "Dlaczego ta forma wygrywa?" ---
+    why_reasons: list[str] = []
+    if total_revenue <= zero:
+        why_reasons.append(
+            "Brak jeszcze przychodów w tym roku — dodaj faktury, aby zobaczyć realne porównanie podatkowe."
+        )
+    else:
+        runner_up = ranked[1]
+        third = ranked[2]
+        gap_2 = best["net_left"] - runner_up["net_left"]
+        gap_3 = best["net_left"] - third["net_left"]
+        why_reasons.append(
+            f"{best['name']} zostawia w kieszeni o {gap_2:,.2f} zł/rok "
+            f"({(gap_2 / Decimal('12')):,.2f} zł/m-c) więcej niż {runner_up['short_name']} "
+            f"oraz o {gap_3:,.2f} zł/rok więcej niż {third['short_name']}.".replace(",", " ")
+        )
+
+        # Costs insight
+        if best["code"] == "ryczalt":
+            why_reasons.append(
+                f"Twoje koszty KUP to {cost_ratio:.1f}% przychodu — przy niskich kosztach "
+                f"niższa stawka ryczałtu ({ryczalt_pct:.1f}%) i ryczałtowa składka zdrowotna "
+                "przeważają nad brakiem możliwości odliczania wydatków."
+            )
+        elif cost_ratio >= Decimal("25"):
+            why_reasons.append(
+                f"Twoje koszty KUP stanowią aż {cost_ratio:.1f}% przychodu "
+                f"({total_costs:,.2f} zł). Ryczałt nie pozwala ich odliczyć, więc "
+                f"forma na dochodzie ({best['short_name']}) wypada korzystniej.".replace(",", " ")
+            )
+
+        # Bracket / allowance insight
+        if best["code"] == "skala":
+            why_reasons.append(skala_note)
+        elif best["code"] == "liniowy":
+            why_reasons.append(
+                "Przy tym poziomie dochodu Skala wchodzi w drugi próg (32%), "
+                "a liniowy (19%) ogranicza zarówno podatek, jak i składkę zdrowotną (4,9% vs 9%)."
+            )
+
+        # Note about reliefs not modeled automatically
+        if best["code"] != "skala":
+            why_reasons.append(
+                "Uwaga: jeśli możesz rozliczać się wspólnie z małżonkiem lub korzystasz z ulg (np. na dzieci), "
+                "Skala podatkowa może w praktyce wypaść korzystniej niż wynika z samej kwoty."
+            )
+
+    savings_vs_current = (
+        (best["net_left"] - current_obj["net_left"]).quantize(Decimal("0.01"))
+        if current_obj
+        else zero
+    )
+
+    compare_chart_json = json.dumps(
+        {
+            "labels": [c["short_name"] for c in comparisons],
+            "net_left": [float(c["net_left"]) for c in comparisons],
+            "tax": [float(c["tax"]) for c in comparisons],
+            "health": [float(c["health"]) for c in comparisons],
+            "zus": [float(c["zus"]) for c in comparisons],
+        }
+    )
 
     return render(
         request,
@@ -624,17 +854,18 @@ def compare_tax_forms(request):
             "profile": profile,
             "total_revenue": total_revenue,
             "total_costs": total_costs,
+            "cost_ratio": cost_ratio.quantize(Decimal("0.1")),
             "comparisons": comparisons,
+            "ranked": ranked,
+            "best": best,
             "best_name": best["name"],
+            "current_form": current_obj,
+            "savings_vs_current": savings_vs_current,
+            "savings_vs_current_monthly": (savings_vs_current / Decimal("12")).quantize(Decimal("0.01")),
+            "why_reasons": why_reasons,
+            "compare_chart_json": compare_chart_json,
         },
     )
-
-
-MONTH_NAMES_PL = {
-    1: "Styczeń", 2: "Luty", 3: "Marzec", 4: "Kwiecień",
-    5: "Maj", 6: "Czerwiec", 7: "Lipiec", 8: "Sierpień",
-    9: "Wrzesień", 10: "Październik", 11: "Listopad", 12: "Grudzień",
-}
 
 
 @login_required
@@ -644,7 +875,6 @@ def monthly_settlement(request):
     invoices = Invoice.objects.filter(owner=request.user, issue_date__year=profile.tax_year)
     expenses = Expense.objects.filter(owner=request.user, issue_date__year=profile.tax_year)
 
-    # Grupowanie przychodów i kosztów KUP per miesiąc
     rev_by_month = {m: Decimal("0.00") for m in range(1, 13)}
     cost_by_month = {m: Decimal("0.00") for m in range(1, 13)}
 
@@ -673,7 +903,6 @@ def monthly_settlement(request):
         costs_ytd += cost_m
         zus_social_ytd += social_zus_monthly
 
-        # Składka zdrowotna wg zasad dla danej formy opodatkowania
         if profile.tax_form == "skala":
             health_m = calculate_health_insurance_skala(prev_month_income)
             tax_res = calculate_skala_advance(
@@ -779,6 +1008,7 @@ def update_ksef_settings(request):
 def send_invoice_ksef(request, invoice_id: int):
     if request.method != "POST":
         return redirect("dashboard")
+
     profile, _ = TaxProfile.objects.get_or_create(owner=request.user, tax_year=2026)
     if not profile.ksef_token:
         messages.error(request, "Najpierw dodaj token KSeF w menu po lewej stronie.")
@@ -789,9 +1019,7 @@ def send_invoice_ksef(request, invoice_id: int):
         messages.error(request, "Nie znaleziono faktury.")
         return redirect("dashboard")
 
-    # Experimental placeholder — replace with real KSeF 2.0 FA(3) send call
     if invoice.source == "ksef" and invoice.ksef_reference:
-        # Don't overwrite a real KSeF number with the placeholder reference
         invoice.ksef_sent_at = timezone.now()
         invoice.save(update_fields=["ksef_sent_at"])
         messages.info(
@@ -801,16 +1029,16 @@ def send_invoice_ksef(request, invoice_id: int):
         )
         return redirect("dashboard")
 
-    # Experimental placeholder — replace with real KSeF 2.0 FA(3) send call
-    invoice.ksef_reference = f"TE-{profile.nip or 'NIP'}-{invoice.issue_date:%Y%m%d}-{invoice.pk}"
-    invoice.ksef_sent_at = timezone.now()
-    invoice.save(update_fields=["ksef_reference", "ksef_sent_at"])
-    messages.success(
-        request,
-        f"Faktura {invoice.number} oznaczona do wysyłki KSeF ({invoice.ksef_reference}).",
-    )
-    return redirect("dashboard")
+    try:
+        ksef_no = _submit_invoice_to_ksef(invoice, profile)
+        messages.success(
+            request,
+            f"Wysłano fakturę {invoice.number} do KSeF ({ksef_no}).",
+        )
+    except KsefError as exc:
+        messages.error(request, f"Nie udało się wysłać faktury do KSeF: {exc}")
 
+    return redirect("dashboard")
 
 
 @login_required
@@ -840,13 +1068,14 @@ def sync_ksef(request):
     for kinv in KsefInvoice.objects.filter(owner=request.user, direction="issued"):
         _promote_ksef_issued_to_invoice(request.user, kinv, profile)
 
-    return JsonResponse({
-        "ok": True,
-        "message": f"Zsynchronizowano z KSeF: wystawione: {len(issued)}, otrzymane: {len(received)}.",
-        "issued": issued,
-        "received": received,
-    })
-
+    return JsonResponse(
+        {
+            "ok": True,
+            "message": f"Zsynchronizowano z KSeF: wystawione: {len(issued)}, otrzymane: {len(received)}.",
+            "issued": issued,
+            "received": received,
+        }
+    )
 
 
 def _persist_ksef_list(user, direction: str, items: list[dict]) -> None:
@@ -890,15 +1119,14 @@ def export_zus_xml(request, doc_type: str):
         )
         filename = f"ZUS_ZZA_{profile.nip or 'draft'}.xml"
     else:
-        # Use your existing monthly ZUS calculations here
         xml_bytes = build_zus_dra_xml(
             nip=profile.nip,
             regon=profile.regon,
             company_name=profile.company_name,
             year=profile.tax_year,
             month=today.month,
-            social_zus=Decimal("0.00"),   # replace with social_zus_monthly
-            health_zus=Decimal("0.00"),   # replace with health_monthly
+            social_zus=Decimal("0.00"),  # replace with social_zus_monthly
+            health_zus=Decimal("0.00"),  # replace with health_monthly
         )
         filename = f"ZUS_DRA_{profile.tax_year}_{today.month:02d}.xml"
 
@@ -922,13 +1150,15 @@ def group_tax_quarterly(monthly_rows: list[dict]) -> list[dict]:
         revenue = sum((r["revenue"] for r in bucket), Decimal("0.00"))
         tax = sum((r.get("tax_due", r.get("tax", Decimal("0.00"))) for r in bucket), Decimal("0.00"))
         zus = sum((r.get("zus_total", Decimal("0.00")) for r in bucket), Decimal("0.00"))
-        out.append({
-            "label": label,
-            "due_date": due_label,
-            "revenue": revenue,
-            "zus": zus,
-            "tax_due": tax,
-        })
+        out.append(
+            {
+                "label": label,
+                "due_date": due_label,
+                "revenue": revenue,
+                "zus": zus,
+                "tax_due": tax,
+            }
+        )
     return out
 
 
@@ -951,7 +1181,9 @@ def _promote_ksef_issued_to_invoice(user, kinv: KsefInvoice, profile: TaxProfile
 
     # 2. Match a manually entered invoice with the same normalized number & date
     target_no = _norm_inv_no(kinv.invoice_number)
-    for manual in Invoice.objects.filter(owner=user, issue_date__year=kinv.issue_date.year, ksef_reference=""):
+    for manual in Invoice.objects.filter(
+        owner=user, issue_date__year=kinv.issue_date.year, ksef_reference=""
+    ):
         if _norm_inv_no(manual.number) == target_no and manual.issue_date == kinv.issue_date:
             manual.ksef_reference = kinv.ksef_number
             manual.source = "ksef"
@@ -994,7 +1226,6 @@ def _promote_ksef_issued_to_invoice(user, kinv: KsefInvoice, profile: TaxProfile
     )
 
 
-
 def _safe_pdf_filename(number: str, fallback: str) -> str:
     clean = re.sub(r"[^A-Za-z0-9._-]+", "_", number or "").strip("_")
     return f"Faktura_{clean or fallback}.pdf"
@@ -1008,7 +1239,6 @@ def download_invoice_pdf(request, invoice_id: int):
     is_real_ksef = bool(invoice.ksef_reference) and invoice.source == "ksef"
     xml_str = invoice.ksef_xml
 
-    # Fetch and cache XML on demand if this is a real KSeF invoice
     if is_real_ksef and not xml_str and profile.ksef_token:
         try:
             xml_str = fetch_invoice_xml(
@@ -1020,7 +1250,10 @@ def download_invoice_pdf(request, invoice_id: int):
             invoice.ksef_xml = xml_str
             invoice.save(update_fields=["ksef_xml"])
         except KsefError as exc:
-            messages.error(request, f"Nie udało się pobrać pełnego XML z KSeF ({exc}). Wygenerowano podgląd uproszczony.")
+            messages.error(
+                request,
+                f"Nie udało się pobrać pełnego XML z KSeF ({exc}). Wygenerowano podgląd uproszczony.",
+            )
 
     if xml_str and is_real_ksef:
         ctx = parse_fa_xml_to_context(xml_str, invoice.ksef_reference, profile.ksef_env)
@@ -1107,17 +1340,6 @@ def delete_invoice(request, invoice_id: int):
     invoice.delete()
     messages.success(request, f"Usunięto fakturę {number}.")
     return redirect("dashboard")
-
-
-ALLOWED_DASHBOARD_WIDGETS = {
-    "monthly",
-    "comparison",
-    "invoices",
-    "expenses",
-    "calendar_law",
-    "zus_docs",
-    "analytics",
-}
 
 
 @login_required
@@ -1257,15 +1479,24 @@ def export_csv(request, dataset: str):
         income_after_costs = max(Decimal("0.00"), total_revenue - total_costs - social_zus_yearly)
 
         skala_health_y = calculate_health_insurance_skala(income_after_costs / Decimal("12")) * Decimal("12")
-        skala_tax_y = calculate_skala_advance(12, total_revenue, total_costs, social_zus_yearly, Decimal("0.00")).tax_due_ytd
+        skala_tax_y = calculate_skala_advance(
+            12, total_revenue, total_costs, social_zus_yearly, Decimal("0.00")
+        ).tax_due_ytd
 
         liniowy_health_y = calculate_health_insurance_liniowy(income_after_costs / Decimal("12")) * Decimal("12")
-        liniowy_tax_y = calculate_liniowy_advance(12, total_revenue, total_costs, social_zus_yearly, liniowy_health_y, Decimal("0.00")).tax_due_ytd
+        liniowy_tax_y = calculate_liniowy_advance(
+            12, total_revenue, total_costs, social_zus_yearly, liniowy_health_y, Decimal("0.00")
+        ).tax_due_ytd
 
         ryczalt_health_y = calculate_health_insurance_ryczalt(total_revenue) * Decimal("12")
-        ryczalt_tax_y = calculate_ryczalt_advance(12, total_revenue, profile.default_ryczalt_rate, social_zus_yearly, ryczalt_health_y).tax_due_ytd
+        ryczalt_tax_y = calculate_ryczalt_advance(
+            12, total_revenue, profile.default_ryczalt_rate, social_zus_yearly, ryczalt_health_y
+        ).tax_due_ytd
 
-        writer.writerow(["Forma", "Podatek (PLN)", "Zdrowotna (PLN)", "ZUS społeczny (PLN)", "Daniny razem (PLN)", "Zostaje netto (PLN)"])
+        writer.writerow([
+            "Forma", "Podatek (PLN)", "Zdrowotna (PLN)",
+            "ZUS społeczny (PLN)", "Daniny razem (PLN)", "Zostaje netto (PLN)",
+        ])
         for name, tax_y, health_y in [
             ("Skala (12%/32%)", skala_tax_y, skala_health_y),
             ("Liniowy (19%)", liniowy_tax_y, liniowy_health_y),
@@ -1273,7 +1504,10 @@ def export_csv(request, dataset: str):
         ]:
             burden = tax_y + health_y + social_zus_yearly
             net_left = total_revenue - total_costs - burden
-            writer.writerow([name, _pl_dec(tax_y), _pl_dec(health_y), _pl_dec(social_zus_yearly), _pl_dec(burden), _pl_dec(net_left)])
+            writer.writerow([
+                name, _pl_dec(tax_y), _pl_dec(health_y),
+                _pl_dec(social_zus_yearly), _pl_dec(burden), _pl_dec(net_left),
+            ])
         return response
 
     revenue_ytd = Decimal("0.00")
@@ -1286,7 +1520,11 @@ def export_csv(request, dataset: str):
     if dataset == "monthly_net":
         writer.writerow(["Miesiąc", "Wynik netto (PLN)"])
     else:
-        writer.writerow(["Miesiąc", "Przychód netto (PLN)", "Koszty KUP (PLN)", "ZUS społeczny (PLN)", "Zdrowotna (PLN)", "Podatek (PLN)", "ZUS + US (PLN)", "Zostaje netto (PLN)"])
+        writer.writerow([
+            "Miesiąc", "Przychód netto (PLN)", "Koszty KUP (PLN)",
+            "ZUS społeczny (PLN)", "Zdrowotna (PLN)", "Podatek (PLN)",
+            "ZUS + US (PLN)", "Zostaje netto (PLN)",
+        ])
 
     for month in range(1, 13):
         rev_m = rev_by_month[month]
@@ -1297,16 +1535,22 @@ def export_csv(request, dataset: str):
 
         if profile.tax_form == "skala":
             health_m = calculate_health_insurance_skala(prev_month_income)
-            tax_res = calculate_skala_advance(month, revenue_ytd, costs_ytd, zus_social_ytd, previous_advances_paid)
+            tax_res = calculate_skala_advance(
+                month, revenue_ytd, costs_ytd, zus_social_ytd, previous_advances_paid
+            )
             previous_advances_paid += tax_res.advance_to_pay
         elif profile.tax_form == "liniowy":
             health_m = calculate_health_insurance_liniowy(prev_month_income)
             health_paid_ytd += health_m
-            tax_res = calculate_liniowy_advance(month, revenue_ytd, costs_ytd, zus_social_ytd, health_paid_ytd, previous_advances_paid)
+            tax_res = calculate_liniowy_advance(
+                month, revenue_ytd, costs_ytd, zus_social_ytd, health_paid_ytd, previous_advances_paid
+            )
             previous_advances_paid += tax_res.advance_to_pay
         else:
             health_m = calculate_health_insurance_ryczalt(revenue_ytd)
-            tax_res = calculate_ryczalt_advance(month, rev_m, profile.default_ryczalt_rate, social_zus_monthly, health_m)
+            tax_res = calculate_ryczalt_advance(
+                month, rev_m, profile.default_ryczalt_rate, social_zus_monthly, health_m
+            )
 
         prev_month_income = max(Decimal("0.00"), rev_m - cost_m - social_zus_monthly)
         total_to_pay_m = social_zus_monthly + health_m + tax_res.advance_to_pay
@@ -1328,19 +1572,66 @@ def export_csv(request, dataset: str):
     return response
 
 
-
 @login_required
 def lookup_ceidg_json(request):
-    """Returns CEIDG company data as JSON for filling buyer fields without losing form input."""
     raw_nip = (request.GET.get("nip") or "").strip()
     try:
-        data = fetch_company_by_nip(raw_nip)
-    except CeidgError as exc:
+        data = fetch_company_unified(raw_nip)
+    except CompanyLookupError as exc:
         return JsonResponse({"ok": False, "error": str(exc)}, status=400)
 
-    return JsonResponse({
-        "ok": True,
-        "nip": data.nip,
-        "company_name": data.company_name or "",
-        "address": data.address or "",
-    })
+    return JsonResponse(
+        {
+            "ok": True,
+            "nip": data.nip,
+            "company_name": data.company_name,
+            "address": data.address,
+            "regon": data.regon,
+            "krs": data.krs,
+            "source": data.source,
+        }
+    )
+
+
+@login_required
+def toggle_monthly_payment(request):
+    """Toggles paid status for ZUS or Tax (US) for a given year and month."""
+    if request.method != "POST":
+        return JsonResponse({"ok": False, "error": "Invalid method."}, status=405)
+
+    try:
+        payload = json.loads(request.body.decode("utf-8"))
+        year = int(payload.get("year"))
+        month = int(payload.get("month"))
+        kind = str(payload.get("kind") or "")
+    except (ValueError, TypeError, UnicodeDecodeError):
+        return JsonResponse({"ok": False, "error": "Nieprawidłowe dane."}, status=400)
+
+    if kind not in ("zus", "tax") or not (1 <= month <= 12):
+        return JsonResponse({"ok": False, "error": "Nieprawidłowy parametr."}, status=400)
+
+    obj, _ = MonthlyPaymentStatus.objects.get_or_create(
+        owner=request.user,
+        tax_year=year,
+        month=month,
+    )
+    if kind == "zus":
+        obj.zus_paid = not obj.zus_paid
+        obj.zus_paid_at = timezone.now() if obj.zus_paid else None
+        obj.save(update_fields=["zus_paid", "zus_paid_at"])
+        is_paid = obj.zus_paid
+    else:
+        obj.tax_paid = not obj.tax_paid
+        obj.tax_paid_at = timezone.now() if obj.tax_paid else None
+        obj.save(update_fields=["tax_paid", "tax_paid_at"])
+        is_paid = obj.tax_paid
+
+    return JsonResponse(
+        {
+            "ok": True,
+            "year": year,
+            "month": month,
+            "kind": kind,
+            "paid": is_paid,
+        }
+    )

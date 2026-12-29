@@ -268,6 +268,30 @@
       font-weight: 700;
       letter-spacing: -0.02em;
     }
+    .card-pay-btn {
+      margin-top: 0.6rem;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 0.24rem 0.65rem;
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+   }
+   .card-pay-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+   }
+   .card-pay-btn.is-paid {
+      background: rgba(16, 185, 129, 0.16);
+      border-color: rgba(16, 185, 129, 0.5);
+      color: #10b981;
+   }
 
     /* Actions bar */
     .actions {
@@ -785,6 +809,31 @@
   {% endif %}
 
   <div class="cards">
+      <div class="card">
+         <h3>ZUS do opłacenia ({{ current_month_name }})</h3>
+         <div class="val">{{ zus_due_current|floatformat:2 }} PLN</div>
+         <button
+         type="button"
+         class="card-pay-btn js-pay-toggle {% if current_zus_paid %}is-paid{% endif %}"
+         data-kind="zus"
+         data-year="{{ profile.tax_year }}"
+         data-month="{{ current_month }}"
+         >
+         {% if current_zus_paid %}✓ Opłacono{% else %}Oznacz jako opłacone{% endif %}
+         </button>
+      </div>
+         <div class="card">
+               <h3>Podatek do opłacenia ({{ current_month_name }})</h3>
+               <div class="val">{{ tax_due_current|floatformat:2 }} PLN</div>
+               <button
+                  type="button"
+                  class="card-pay-btn js-pay-toggle {% if current_tax_paid %}is-paid{% endif %}"
+                  data-kind="tax"
+                  data-year="{{ profile.tax_year }}"
+               data-month="{{ current_month }}">
+         {% if current_tax_paid %}✓ Opłacono{% else %}Oznacz jako opłacone{% endif %}
+      </button>
+    </div>
     <div class="card">
       <h3>Przychód netto (YTD)</h3>
       <div class="val">{{ total_revenue|floatformat:2 }} PLN</div>
@@ -792,14 +841,6 @@
     <div class="card">
       <h3>Koszty KUP (YTD)</h3>
       <div class="val">{{ total_costs|floatformat:2 }} PLN</div>
-    </div>
-    <div class="card">
-      <h3>ZUS społeczny / m-c</h3>
-      <div class="val">{{ social_zus_monthly|floatformat:2 }} PLN</div>
-    </div>
-    <div class="card">
-      <h3>Zdrowotna / m-c</h3>
-      <div class="val">{{ health_monthly|floatformat:2 }} PLN</div>
     </div>
     <div class="card">
       <h3>Estymowany podatek</h3>
@@ -887,7 +928,7 @@
           <h2>Porównanie form</h2>
           <div style="display:flex; align-items:center; gap:0.4rem;">
             <a href="{% url 'export_csv' 'comparison' %}?year={{ profile.tax_year }}" class="csv-btn" title="Eksportuj do CSV">↓ CSV</a>
-            <a href="{% url 'compare_tax_forms' %}" class="expand-btn" title="Pokaż pełne porównanie form">⤢</a>
+            <a href="{% url 'compare_tax_forms' %}?year={{ profile.tax_year }}" class="expand-btn" title="Pokaż pełne porównanie form">⤢</a>
           </div>
         </div>
         <div class="table-wrap">
@@ -1219,524 +1260,613 @@
   </div>
 
   {{ dashboard_layout|json_script:"dashboard-layout-data" }}
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
-  <script>
-    // --- Hamburger Sidebar Drawer ---
-    const drawer = document.getElementById("settingsDrawer");
-    const backdrop = document.getElementById("drawerBackdrop");
-    const openDrawerBtn = document.getElementById("openDrawerBtn");
-    const closeDrawerBtn = document.getElementById("closeDrawerBtn");
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+    <script>
+      // --- Hamburger Sidebar Drawer ---
+      const drawer = document.getElementById("settingsDrawer");
+      const backdrop = document.getElementById("drawerBackdrop");
+      const openDrawerBtn = document.getElementById("openDrawerBtn");
+      const closeDrawerBtn = document.getElementById("closeDrawerBtn");
 
-    function setDrawerOpen(open) {
-      drawer.classList.toggle("open", open);
-      backdrop.classList.toggle("open", open);
-    }
-    openDrawerBtn.addEventListener("click", () => setDrawerOpen(true));
-    closeDrawerBtn.addEventListener("click", () => setDrawerOpen(false));
-    backdrop.addEventListener("click", () => setDrawerOpen(false));
+      function setDrawerOpen(open) {
+        drawer.classList.toggle("open", open);
+        backdrop.classList.toggle("open", open);
+      }
+      openDrawerBtn.addEventListener("click", () => setDrawerOpen(true));
+      closeDrawerBtn.addEventListener("click", () => setDrawerOpen(false));
+      backdrop.addEventListener("click", () => setDrawerOpen(false));
 
-    // Drawer tab switching
-    document.querySelectorAll(".drawer-tab").forEach((tabBtn) => {
-      tabBtn.addEventListener("click", () => {
-        document.querySelectorAll(".drawer-tab").forEach((b) => b.classList.remove("active"));
-        document.querySelectorAll(".drawer-panel").forEach((p) => p.classList.remove("active"));
-        tabBtn.classList.add("active");
-        document.getElementById(`tab-${tabBtn.dataset.tab}`).classList.add("active");
-      });
-    });
-
-    // Enable default_ryczalt_rate only when tax_form === "ryczalt"
-    const taxFormSelect = drawer.querySelector('select[name="tax_form"]');
-    const ryczaltRateInput = drawer.querySelector('input[name="default_ryczalt_rate"]');
-    const ryczaltHint = document.getElementById("ryczaltHint");
-    function syncRyczaltField() {
-      if (!taxFormSelect || !ryczaltRateInput) return;
-      const isRyczalt = taxFormSelect.value === "ryczalt";
-      ryczaltRateInput.disabled = !isRyczalt;
-      if (ryczaltHint) ryczaltHint.style.display = isRyczalt ? "none" : "block";
-    }
-    if (taxFormSelect) {
-      syncRyczaltField();
-      taxFormSelect.addEventListener("change", syncRyczaltField);
-    }
-
-    const chartData = {{ chart_data_json|safe }};
-    const toggleBtn = document.getElementById("toggle-charts-btn");
-    const chartsPanel = document.getElementById("charts-panel");
-    let chartsInitialized = false;
-
-    function initCharts() {
-      if (chartsInitialized) return;
-      chartsInitialized = true;
-
-      new Chart(document.getElementById("monthlyChart"), {
-        type: "bar",
-        data: {
-          labels: chartData.labels,
-          datasets: [
-            {
-              label: "Przychód netto",
-              data: chartData.revenue,
-              backgroundColor: "rgba(37, 99, 235, 0.78)",
-              borderRadius: 4,
-            },
-            {
-              label: "Koszty KUP",
-              data: chartData.costs,
-              backgroundColor: "rgba(148, 163, 184, 0.75)",
-              borderRadius: 4,
-            },
-            {
-              label: "ZUS + US",
-              data: chartData.burden,
-              backgroundColor: "rgba(239, 68, 68, 0.65)",
-              borderRadius: 4,
-            },
-          ],
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { position: "bottom" } },
-          scales: { y: { beginAtZero: true } },
-        },
+      // Drawer tab switching
+      document.querySelectorAll(".drawer-tab").forEach((tabBtn) => {
+        tabBtn.addEventListener("click", () => {
+          document.querySelectorAll(".drawer-tab").forEach((b) => b.classList.remove("active"));
+          document.querySelectorAll(".drawer-panel").forEach((p) => p.classList.remove("active"));
+          tabBtn.classList.add("active");
+          document.getElementById(`tab-${tabBtn.dataset.tab}`).classList.add("active");
+        });
       });
 
-      new Chart(document.getElementById("breakdownChart"), {
-        type: "doughnut",
-        data: {
-          labels: ["Zostaje netto", "ZUS społ.", "Zdrowotna", "Podatek"],
-          datasets: [
-            {
-              data: [
-                chartData.summary.net_left,
-                chartData.summary.zus_social,
-                chartData.summary.health,
-                chartData.summary.tax,
-              ],
-              backgroundColor: ["#16a34a", "#64748b", "#f59e0b", "#ef4444"],
-              borderWidth: 1,
-            },
-          ],
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { position: "bottom" } },
-        },
-      });
-    }
+      // Enable default_ryczalt_rate only when tax_form === "ryczalt"
+      const taxFormSelect = drawer.querySelector('select[name="tax_form"]');
+      const ryczaltRateInput = drawer.querySelector('input[name="default_ryczalt_rate"]');
+      const ryczaltHint = document.getElementById("ryczaltHint");
+      function syncRyczaltField() {
+        if (!taxFormSelect || !ryczaltRateInput) return;
+        const isRyczalt = taxFormSelect.value === "ryczalt";
+        ryczaltRateInput.disabled = !isRyczalt;
+        if (ryczaltHint) ryczaltHint.style.display = isRyczalt ? "none" : "block";
+      }
+      if (taxFormSelect) {
+        syncRyczaltField();
+        taxFormSelect.addEventListener("change", syncRyczaltField);
+      }
 
-    toggleBtn.addEventListener("click", () => {
-      const isOpen = chartsPanel.classList.toggle("open");
-      toggleBtn.textContent = isOpen
-        ? "📊 Ukryj wykresy i statystyki"
-        : "📊 Pokaż wykresy i statystyki";
-      if (isOpen) initCharts();
-    });
+      const chartData = {{ chart_data_json|safe }};
+      const toggleBtn = document.getElementById("toggle-charts-btn");
+      const chartsPanel = document.getElementById("charts-panel");
+      let chartsInitialized = false;
 
-    function initBottomCharts() {
-      const catCanvas = document.getElementById("expensesCategoryChart");
-      const noExpMsg = document.getElementById("noExpensesMsg");
-      if (chartData.categories.labels.length > 0) {
-        new Chart(catCanvas, {
+      function initCharts() {
+        if (chartsInitialized) return;
+        chartsInitialized = true;
+
+        new Chart(document.getElementById("monthlyChart"), {
           type: "bar",
           data: {
-            labels: chartData.categories.labels,
+            labels: chartData.labels,
             datasets: [
               {
-                label: "Koszt KUP (PLN)",
-                data: chartData.categories.values,
+                label: "Przychód netto",
+                data: chartData.revenue,
                 backgroundColor: "rgba(37, 99, 235, 0.78)",
-                borderRadius: 5,
+                borderRadius: 4,
+              },
+              {
+                label: "Koszty KUP",
+                data: chartData.costs,
+                backgroundColor: "rgba(148, 163, 184, 0.75)",
+                borderRadius: 4,
+              },
+              {
+                label: "ZUS + US",
+                data: chartData.burden,
+                backgroundColor: "rgba(239, 68, 68, 0.65)",
+                borderRadius: 4,
               },
             ],
           },
           options: {
-            indexAxis: "y",
             responsive: true,
             maintainAspectRatio: false,
-            plugins: { legend: { display: false } },
-            scales: { x: { beginAtZero: true } },
+            plugins: { legend: { position: "bottom" } },
+            scales: { y: { beginAtZero: true } },
           },
         });
-      } else {
-        catCanvas.style.display = "none";
-        noExpMsg.style.display = "block";
-      }
 
-      new Chart(document.getElementById("monthlyNetChart"), {
-        type: "bar",
-        data: {
-          labels: chartData.labels,
-          datasets: [
-            {
-              label: "Zostaje netto (PLN)",
-              data: chartData.net_left,
-              backgroundColor: chartData.net_left.map((v) =>
-                v >= 0 ? "rgba(22, 163, 74, 0.78)" : "rgba(220, 38, 38, 0.72)"
-              ),
-              borderRadius: 4,
-            },
-          ],
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
-          scales: { y: { beginAtZero: true } },
-        },
-      });
-
-      new Chart(document.getElementById("cumulativeChart"), {
-        type: "line",
-        data: {
-          labels: chartData.labels,
-          datasets: [
-            {
-              label: "Przychód narastająco",
-              data: chartData.cumulative.revenue,
-              borderColor: "#2563eb",
-              backgroundColor: "rgba(37, 99, 235, 0.08)",
-              fill: true,
-              tension: 0.25,
-            },
-            {
-              label: "Koszty KUP narastająco",
-              data: chartData.cumulative.costs,
-              borderColor: "#64748b",
-              backgroundColor: "rgba(100, 116, 139, 0.08)",
-              fill: true,
-              tension: 0.25,
-            },
-            {
-              label: "Zostaje netto narastająco",
-              data: chartData.cumulative.net_left,
-              borderColor: "#16a34a",
-              backgroundColor: "rgba(22, 163, 74, 0.08)",
-              fill: true,
-              tension: 0.25,
-            },
-          ],
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { position: "bottom" } },
-          scales: { y: { beginAtZero: true } },
-        },
-      });
-    }
-
-    initBottomCharts();
-
-    // --- Theme Toggle (Light / Dark) ---
-    const themeBtn = document.getElementById("theme-toggle");
-    function applyTheme(isDark) {
-      document.body.classList.toggle("dark-mode", isDark);
-      themeBtn.textContent = isDark ? "☀" : "☾";
-      localStorage.setItem("rozliczamy-theme", isDark ? "dark" : "light");
-
-      if (typeof Chart !== "undefined") {
-        const textColor = isDark ? "#cbd5e1" : "#334155";
-        const gridColor = isDark ? "rgba(148, 163, 184, 0.14)" : "rgba(15, 23, 42, 0.08)";
-        Chart.defaults.color = textColor;
-        Object.values(Chart.instances).forEach((chart) => {
-          if (chart.options.scales) {
-            Object.values(chart.options.scales).forEach((scale) => {
-              if (scale.ticks) scale.ticks.color = textColor;
-              if (scale.grid) scale.grid.color = gridColor;
-            });
-          }
-          if (chart.options.plugins?.legend?.labels) {
-            chart.options.plugins.legend.labels.color = textColor;
-          }
-          chart.update("none");
+        new Chart(document.getElementById("breakdownChart"), {
+          type: "doughnut",
+          data: {
+            labels: ["Zostaje netto", "ZUS społ.", "Zdrowotna", "Podatek"],
+            datasets: [
+              {
+                data: [
+                  chartData.summary.net_left,
+                  chartData.summary.zus_social,
+                  chartData.summary.health,
+                  chartData.summary.tax,
+                ],
+                backgroundColor: ["#16a34a", "#64748b", "#f59e0b", "#ef4444"],
+                borderWidth: 1,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: "bottom" } },
+          },
         });
       }
-    }
 
-    applyTheme(localStorage.getItem("rozliczamy-theme") === "dark");
-    themeBtn.addEventListener("click", () => {
-      applyTheme(!document.body.classList.contains("dark-mode"));
-    });
-
-    // --- View Mode Toggle (Simple / Accountant) ---
-    const modeButtons = document.querySelectorAll(".mode-btn");
-    function applyViewMode(mode) {
-      const isSimple = mode !== "accountant";
-      document.body.classList.toggle("simple-mode", isSimple);
-      modeButtons.forEach((btn) => {
-        btn.classList.toggle("active", btn.dataset.mode === (isSimple ? "simple" : "accountant"));
+      toggleBtn.addEventListener("click", () => {
+        const isOpen = chartsPanel.classList.toggle("open");
+        toggleBtn.textContent = isOpen
+          ? "📊 Ukryj wykresy i statystyki"
+          : "📊 Pokaż wykresy i statystyki";
+        if (isOpen) initCharts();
       });
-      localStorage.setItem("rozliczamy-view-mode", isSimple ? "simple" : "accountant");
-    }
 
-    applyViewMode(localStorage.getItem("rozliczamy-view-mode") || "simple");
-    modeButtons.forEach((btn) => {
-      btn.addEventListener("click", () => applyViewMode(btn.dataset.mode));
-    });
-
-    // --- KSeF AJAX Sync ---
-    const ksefForm = document.getElementById("ksefSyncForm");
-    if (ksefForm) {
-      const ksefBtn = document.getElementById("ksefSyncBtn");
-      const ksefStatus = document.getElementById("ksefStatus");
-
-      ksefForm.addEventListener("submit", async (e) => {
-        e.preventDefault();
-        ksefBtn.disabled = true;
-        ksefBtn.textContent = "Synchronizuję...";
-        ksefStatus.style.display = "none";
-
-        try {
-          const resp = await fetch(ksefForm.action, {
-            method: "POST",
-            headers: { "X-CSRFToken": ksefForm.querySelector("[name=csrfmiddlewaretoken]").value },
+      function initBottomCharts() {
+        const catCanvas = document.getElementById("expensesCategoryChart");
+        const noExpMsg = document.getElementById("noExpensesMsg");
+        if (chartData.categories.labels.length > 0) {
+          new Chart(catCanvas, {
+            type: "bar",
+            data: {
+              labels: chartData.categories.labels,
+              datasets: [
+                {
+                  label: "Koszt KUP (PLN)",
+                  data: chartData.categories.values,
+                  backgroundColor: "rgba(37, 99, 235, 0.78)",
+                  borderRadius: 5,
+                },
+              ],
+            },
+            options: {
+              indexAxis: "y",
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { display: false } },
+              scales: { x: { beginAtZero: true } },
+            },
           });
-          const data = await resp.json();
-
-          ksefStatus.style.display = "block";
-          ksefStatus.className = data.ok ? "msg" : "msg error";
-          ksefStatus.textContent = data.ok ? data.message : data.error;
-
-          if (data.ok) {
-            setTimeout(() => window.location.reload(), 650);
-          }
-        } catch (err) {
-          ksefStatus.style.display = "block";
-          ksefStatus.className = "msg error";
-          ksefStatus.textContent = "Błąd połączenia podczas synchronizacji z KSeF.";
-        } finally {
-          ksefBtn.disabled = false;
-          ksefBtn.textContent = "↻ Synchronizuj z KSeF";
+        } else {
+          catCanvas.style.display = "none";
+          noExpMsg.style.display = "block";
         }
-      });
-    }
 
-    // --- "More options" floating dropdown menu ---
-    function closeAllMoreMenus() {
-      document.querySelectorAll(".more-menu-dropdown.open").forEach((m) => {
-        m.classList.remove("open");
-        const btn = m.closest(".more-menu-wrap")?.querySelector(".more-menu-btn");
-        if (btn) btn.setAttribute("aria-expanded", "false");
-      });
-    }
-
-    document.addEventListener("click", (e) => {
-      const btn = e.target.closest(".more-menu-btn");
-      if (btn) {
-        e.stopPropagation();
-        const menu = btn.nextElementSibling;
-        const wasOpen = menu.classList.contains("open");
-        closeAllMoreMenus();
-        if (!wasOpen) {
-          menu.classList.add("open");
-          btn.setAttribute("aria-expanded", "true");
-          const rect = btn.getBoundingClientRect();
-          const menuRect = menu.getBoundingClientRect();
-          const left = Math.max(8, Math.min(rect.right - menuRect.width, window.innerWidth - menuRect.width - 8));
-          const spaceBelow = window.innerHeight - rect.bottom;
-          const top = spaceBelow < menuRect.height + 12 ? Math.max(8, rect.top - menuRect.height - 6) : rect.bottom + 6;
-          menu.style.left = `${left}px`;
-          menu.style.top = `${top}px`;
+        // --- Monthly Net Chart + ZUS/US Paid Status ---
+        function formatPaidLabel(baseLabel, idx) {
+          const z = chartData.paid_zus?.[idx];
+          const t = chartData.paid_tax?.[idx];
+          if (z && t) return `${baseLabel} ✓`;
+          if (z || t) return `${baseLabel} •`;
+          return baseLabel;
         }
-        return;
-      }
-      if (!e.target.closest(".more-menu-dropdown")) {
-        closeAllMoreMenus();
-      }
-    });
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") closeAllMoreMenus();
-    });
-    window.addEventListener("scroll", closeAllMoreMenus, true);
-    window.addEventListener("resize", closeAllMoreMenus);
 
-    // --- Editable Dashboard Layout (Edit -> Save) ---
-    const dashGrid = document.getElementById("dashboardGrid");
-    const editLayoutBtn = document.getElementById("editLayoutBtn");
-    const resetLayoutBtn = document.getElementById("resetLayoutBtn");
-    const DEFAULT_ORDER = ["monthly", "comparison", "invoices", "expenses", "calendar_law", "zus_docs", "analytics"];
-    const DEFAULT_WIDTHS = {
-      monthly: dashGrid?.querySelector('[data-widget-id="comparison"]') ? "half" : "full",
-      comparison: "half",
-      invoices: "full",
-      expenses: "full",
-      calendar_law: "full",
-      zus_docs: "full",
-      analytics: "full",
-    };
+        const monthlyNetChart = new Chart(document.getElementById("monthlyNetChart"), {
+          type: "bar",
+          data: {
+            labels: chartData.labels.map((lbl, i) => formatPaidLabel(lbl, i)),
+            datasets: [
+              {
+                label: "Zostaje netto (PLN)",
+                data: chartData.net_left,
+                backgroundColor: chartData.net_left.map((v, i) => {
+                  if (chartData.paid_zus?.[i] && chartData.paid_tax?.[i]) {
+                    return "rgba(16, 185, 129, 0.92)";
+                  }
+                  return v >= 0 ? "rgba(22, 163, 74, 0.65)" : "rgba(220, 38, 38, 0.72)";
+                }),
+                borderColor: chartData.net_left.map((_, i) => {
+                  const z = chartData.paid_zus?.[i];
+                  const t = chartData.paid_tax?.[i];
+                  if (z && t) return "#10b981";
+                  if (z || t) return "#f59e0b";
+                  return "transparent";
+                }),
+                borderWidth: chartData.net_left.map((_, i) =>
+                  chartData.paid_zus?.[i] || chartData.paid_tax?.[i] ? 2 : 0
+                ),
+                borderRadius: 4,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  afterBody: (items) => {
+                    const i = items[0].dataIndex;
+                    const z = chartData.paid_zus?.[i] ? "✓ opłacony" : "nieopłacony";
+                    const t = chartData.paid_tax?.[i] ? "✓ opłacony" : "nieopłacony";
+                    return [`ZUS: ${z}`, `Podatek (US): ${t}`];
+                  },
+                },
+              },
+            },
+            scales: { y: { beginAtZero: true } },
+          },
+        });
 
-    let layoutEditing = false;
-    let draggedItem = null;
-    let dragAllowed = false;
+        // Live toggle for KPI "Oznacz jako opłacone" buttons
+        document.querySelectorAll(".js-pay-toggle").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const csrfToken = document.querySelector("[name=csrfmiddlewaretoken]")?.value || "";
+            const kind = btn.dataset.kind;
+            const year = Number(btn.dataset.year);
+            const month = Number(btn.dataset.month);
+            btn.disabled = true;
+            try {
+              const resp = await fetch("{% url 'toggle_monthly_payment' %}", {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  "X-CSRFToken": csrfToken,
+                },
+                body: JSON.stringify({ year, month, kind }),
+              });
+              const data = await resp.json();
+              if (!resp.ok || !data.ok) throw new Error(data.error || "error");
 
-    function resizeAllCharts() {
-      if (typeof Chart !== "undefined") {
-        setTimeout(() => Object.values(Chart.instances).forEach((c) => c.resize()), 60);
+              btn.classList.toggle("is-paid", data.paid);
+              btn.textContent = data.paid ? "✓ Opłacono" : "Oznacz jako opłacone";
+
+              const idx = month - 1;
+              if (!Array.isArray(chartData.paid_zus)) chartData.paid_zus = [];
+              if (!Array.isArray(chartData.paid_tax)) chartData.paid_tax = [];
+              if (kind === "zus") chartData.paid_zus[idx] = data.paid;
+              if (kind === "tax") chartData.paid_tax[idx] = data.paid;
+
+              monthlyNetChart.data.labels = chartData.labels.map((lbl, i) => formatPaidLabel(lbl, i));
+              monthlyNetChart.data.datasets[0].borderColor = chartData.net_left.map((_, i) => {
+                const z = chartData.paid_zus?.[i];
+                const t = chartData.paid_tax?.[i];
+                if (z && t) return "#10b981";
+                if (z || t) return "#f59e0b";
+                return "transparent";
+              });
+              monthlyNetChart.data.datasets[0].borderWidth = chartData.net_left.map((_, i) =>
+                chartData.paid_zus?.[i] || chartData.paid_tax?.[i] ? 2 : 0
+              );
+              monthlyNetChart.data.datasets[0].backgroundColor = chartData.net_left.map((v, i) => {
+                if (chartData.paid_zus?.[i] && chartData.paid_tax?.[i]) {
+                  return "rgba(16, 185, 129, 0.92)";
+                }
+                return v >= 0 ? "rgba(22, 163, 74, 0.65)" : "rgba(220, 38, 38, 0.72)";
+              });
+              monthlyNetChart.update();
+            } catch (_) {
+              alert("Nie udało się zapisać statusu płatności.");
+            } finally {
+              btn.disabled = false;
+            }
+          });
+        });
+
+        new Chart(document.getElementById("cumulativeChart"), {
+          type: "line",
+          data: {
+            labels: chartData.labels,
+            datasets: [
+              {
+                label: "Przychód narastająco",
+                data: chartData.cumulative.revenue,
+                borderColor: "#2563eb",
+                backgroundColor: "rgba(37, 99, 235, 0.08)",
+                fill: true,
+                tension: 0.25,
+              },
+              {
+                label: "Koszty KUP narastająco",
+                data: chartData.cumulative.costs,
+                borderColor: "#64748b",
+                backgroundColor: "rgba(100, 116, 139, 0.08)",
+                fill: true,
+                tension: 0.25,
+              },
+              {
+                label: "Zostaje netto narastająco",
+                data: chartData.cumulative.net_left,
+                borderColor: "#16a34a",
+                backgroundColor: "rgba(22, 163, 74, 0.08)",
+                fill: true,
+                tension: 0.25,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: "bottom" } },
+            scales: { y: { beginAtZero: true } },
+          },
+        });
       }
-    }
 
-    function updateEditControls(item) {
-      const widthBtn = item.querySelector(".js-width-btn");
-      const hideBtn = item.querySelector(".js-hide-btn");
-      if (widthBtn) {
-        widthBtn.textContent = item.classList.contains("width-half") ? "Szerokość: ½" : "Szerokość: 1/1";
-      }
-      if (hideBtn) {
-        hideBtn.textContent = item.classList.contains("dash-hidden") ? "Pokaż" : "Ukryj";
-      }
-    }
+      initBottomCharts();
 
-    function applyLayout(layout) {
-      if (!dashGrid) return;
-      const itemsById = {};
-      dashGrid.querySelectorAll(".dash-item").forEach((el) => {
-        itemsById[el.dataset.widgetId] = el;
+      // --- Theme Toggle (Light / Dark) ---
+      const themeBtn = document.getElementById("theme-toggle");
+      function applyTheme(isDark) {
+        document.body.classList.toggle("dark-mode", isDark);
+        themeBtn.textContent = isDark ? "☀" : "☾";
+        localStorage.setItem("rozliczamy-theme", isDark ? "dark" : "light");
+
+        if (typeof Chart !== "undefined") {
+          const textColor = isDark ? "#cbd5e1" : "#334155";
+          const gridColor = isDark ? "rgba(148, 163, 184, 0.14)" : "rgba(15, 23, 42, 0.08)";
+          Chart.defaults.color = textColor;
+          Object.values(Chart.instances).forEach((chart) => {
+            if (chart.options.scales) {
+              Object.values(chart.options.scales).forEach((scale) => {
+                if (scale.ticks) scale.ticks.color = textColor;
+                if (scale.grid) scale.grid.color = gridColor;
+              });
+            }
+            if (chart.options.plugins?.legend?.labels) {
+              chart.options.plugins.legend.labels.color = textColor;
+            }
+            chart.update("none");
+          });
+        }
+      }
+
+      applyTheme(localStorage.getItem("rozliczamy-theme") === "dark");
+      themeBtn.addEventListener("click", () => {
+        applyTheme(!document.body.classList.contains("dark-mode"));
       });
-      const order = Array.isArray(layout?.order) ? layout.order : [];
-      order.forEach((id) => {
-        if (itemsById[id]) dashGrid.appendChild(itemsById[id]);
+
+      // --- View Mode Toggle (Simple / Accountant) ---
+      const modeButtons = document.querySelectorAll(".mode-btn");
+      function applyViewMode(mode) {
+        const isSimple = mode !== "accountant";
+        document.body.classList.toggle("simple-mode", isSimple);
+        modeButtons.forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.mode === (isSimple ? "simple" : "accountant"));
+        });
+        localStorage.setItem("rozliczamy-view-mode", isSimple ? "simple" : "accountant");
+      }
+
+      applyViewMode(localStorage.getItem("rozliczamy-view-mode") || "simple");
+      modeButtons.forEach((btn) => {
+        btn.addEventListener("click", () => applyViewMode(btn.dataset.mode));
       });
 
-      const hiddenSet = new Set(Array.isArray(layout?.hidden) ? layout.hidden : []);
-      const widths = layout?.widths || {};
+      // --- KSeF AJAX Sync ---
+      const ksefForm = document.getElementById("ksefSyncForm");
+      if (ksefForm) {
+        const ksefBtn = document.getElementById("ksefSyncBtn");
+        const ksefStatus = document.getElementById("ksefStatus");
 
-      Object.entries(itemsById).forEach(([id, el]) => {
-        el.classList.toggle("dash-hidden", hiddenSet.has(id));
-        const w = widths[id] || DEFAULT_WIDTHS[id] || "full";
-        el.classList.toggle("width-half", w === "half");
-        el.classList.toggle("width-full", w !== "half");
-        updateEditControls(el);
-      });
-      resizeAllCharts();
-    }
-
-    function collectLayout() {
-      const order = [];
-      const hidden = [];
-      const widths = {};
-      dashGrid.querySelectorAll(".dash-item").forEach((el) => {
-        const id = el.dataset.widgetId;
-        order.push(id);
-        if (el.classList.contains("dash-hidden")) hidden.push(id);
-        widths[id] = el.classList.contains("width-half") ? "half" : "full";
-      });
-      return { order, hidden, widths };
-    }
-
-    if (dashGrid && editLayoutBtn) {
-      dashGrid.querySelectorAll(".dash-item").forEach((item) => {
-        const bar = document.createElement("div");
-        bar.className = "dash-edit-bar";
-        bar.innerHTML = `
-          <span class="drag-handle" title="Przeciągnij, aby przestawić">⠿ ${item.dataset.label || item.dataset.widgetId}</span>
-          <div class="dash-edit-actions">
-            <button type="button" class="dash-mini-btn js-up-btn" title="Przesuń wyżej">↑</button>
-            <button type="button" class="dash-mini-btn js-down-btn" title="Przesuń niżej">↓</button>
-            <button type="button" class="dash-mini-btn js-width-btn">Szerokość</button>
-            <button type="button" class="dash-mini-btn js-hide-btn">Ukryj</button>
-          </div>
-        `;
-        item.prepend(bar);
-
-        const handle = bar.querySelector(".drag-handle");
-        handle.addEventListener("mousedown", () => { dragAllowed = true; });
-        document.addEventListener("mouseup", () => { dragAllowed = false; });
-
-        bar.querySelector(".js-up-btn").addEventListener("click", () => {
-          const prev = item.previousElementSibling;
-          if (prev) dashGrid.insertBefore(item, prev);
-        });
-        bar.querySelector(".js-down-btn").addEventListener("click", () => {
-          const next = item.nextElementSibling;
-          if (next) dashGrid.insertBefore(next, item);
-        });
-        bar.querySelector(".js-width-btn").addEventListener("click", () => {
-          const toHalf = !item.classList.contains("width-half");
-          item.classList.toggle("width-half", toHalf);
-          item.classList.toggle("width-full", !toHalf);
-          updateEditControls(item);
-          resizeAllCharts();
-        });
-        bar.querySelector(".js-hide-btn").addEventListener("click", () => {
-          item.classList.toggle("dash-hidden");
-          updateEditControls(item);
-        });
-
-        item.addEventListener("dragstart", (e) => {
-          if (!layoutEditing || !dragAllowed) {
-            e.preventDefault();
-            return;
-          }
-          draggedItem = item;
-          item.classList.add("is-dragging");
-          e.dataTransfer.effectAllowed = "move";
-        });
-        item.addEventListener("dragend", () => {
-          dragAllowed = false;
-          if (draggedItem) draggedItem.classList.remove("is-dragging");
-          draggedItem = null;
-          resizeAllCharts();
-        });
-        item.addEventListener("dragover", (e) => {
-          if (!layoutEditing || !draggedItem || draggedItem === item) return;
+        ksefForm.addEventListener("submit", async (e) => {
           e.preventDefault();
-          const rect = item.getBoundingClientRect();
-          const before = (e.clientY - rect.top) < rect.height / 2;
-          dashGrid.insertBefore(draggedItem, before ? item : item.nextSibling);
+          ksefBtn.disabled = true;
+          ksefBtn.textContent = "Synchronizuję...";
+          ksefStatus.style.display = "none";
+
+          try {
+            const resp = await fetch(ksefForm.action, {
+              method: "POST",
+              headers: { "X-CSRFToken": ksefForm.querySelector("[name=csrfmiddlewaretoken]").value },
+            });
+            const data = await resp.json();
+
+            ksefStatus.style.display = "block";
+            ksefStatus.className = data.ok ? "msg" : "msg error";
+            ksefStatus.textContent = data.ok ? data.message : data.error;
+
+            if (data.ok) {
+              setTimeout(() => window.location.reload(), 650);
+            }
+          } catch (err) {
+            ksefStatus.style.display = "block";
+            ksefStatus.className = "msg error";
+            ksefStatus.textContent = "Błąd połączenia podczas synchronizacji z KSeF.";
+          } finally {
+            ksefBtn.disabled = false;
+            ksefBtn.textContent = "↻ Synchronizuj z KSeF";
+          }
         });
-      });
+      }
 
-      const savedDataEl = document.getElementById("dashboard-layout-data");
-      const savedLayout = savedDataEl ? JSON.parse(savedDataEl.textContent) : {};
-      applyLayout(savedLayout);
+      // --- "More options" floating dropdown menu ---
+      function closeAllMoreMenus() {
+        document.querySelectorAll(".more-menu-dropdown.open").forEach((m) => {
+          m.classList.remove("open");
+          const btn = m.closest(".more-menu-wrap")?.querySelector(".more-menu-btn");
+          if (btn) btn.setAttribute("aria-expanded", "false");
+        });
+      }
 
-      editLayoutBtn.addEventListener("click", async () => {
-        if (!layoutEditing) {
-          layoutEditing = true;
-          document.body.classList.add("layout-editing");
-          dashGrid.querySelectorAll(".dash-item").forEach((el) => { el.draggable = true; });
-          editLayoutBtn.textContent = "✓ Zapisz układ";
-          editLayoutBtn.classList.add("layout-btn-active");
-          resetLayoutBtn.style.display = "inline-flex";
+      document.addEventListener("click", (e) => {
+        const btn = e.target.closest(".more-menu-btn");
+        if (btn) {
+          e.stopPropagation();
+          const menu = btn.nextElementSibling;
+          const wasOpen = menu.classList.contains("open");
+          closeAllMoreMenus();
+          if (!wasOpen) {
+            menu.classList.add("open");
+            btn.setAttribute("aria-expanded", "true");
+            const rect = btn.getBoundingClientRect();
+            const menuRect = menu.getBoundingClientRect();
+            const left = Math.max(8, Math.min(rect.right - menuRect.width, window.innerWidth - menuRect.width - 8));
+            const spaceBelow = window.innerHeight - rect.bottom;
+            const top = spaceBelow < menuRect.height + 12 ? Math.max(8, rect.top - menuRect.height - 6) : rect.bottom + 6;
+            menu.style.left = `${left}px`;
+            menu.style.top = `${top}px`;
+          }
           return;
         }
-
-        // Save layout to user profile and exit edit mode
-        const payload = collectLayout();
-        const csrfToken = document.querySelector("[name=csrfmiddlewaretoken]")?.value || "";
-        editLayoutBtn.disabled = true;
-        editLayoutBtn.textContent = "Zapisuję...";
-        try {
-          const resp = await fetch("{% url 'save_dashboard_layout' %}", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "X-CSRFToken": csrfToken,
-            },
-            body: JSON.stringify(payload),
-          });
-          if (!resp.ok) throw new Error("save failed");
-        } catch (err) {
-          alert("Nie udało się zapisać układu w profilu. Spróbuj ponownie.");
-        } finally {
-          layoutEditing = false;
-          document.body.classList.remove("layout-editing");
-          dashGrid.querySelectorAll(".dash-item").forEach((el) => { el.draggable = false; });
-          editLayoutBtn.disabled = false;
-          editLayoutBtn.textContent = "✎ Edytuj układ";
-          editLayoutBtn.classList.remove("layout-btn-active");
-          resetLayoutBtn.style.display = "none";
-          resizeAllCharts();
+        if (!e.target.closest(".more-menu-dropdown")) {
+          closeAllMoreMenus();
         }
       });
-
-      resetLayoutBtn.addEventListener("click", () => {
-        applyLayout({ order: DEFAULT_ORDER, hidden: [], widths: DEFAULT_WIDTHS });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") closeAllMoreMenus();
       });
-    }
-  </script>
+      window.addEventListener("scroll", closeAllMoreMenus, true);
+      window.addEventListener("resize", closeAllMoreMenus);
+
+      // --- Editable Dashboard Layout (Edit -> Save) ---
+      const dashGrid = document.getElementById("dashboardGrid");
+      const editLayoutBtn = document.getElementById("editLayoutBtn");
+      const resetLayoutBtn = document.getElementById("resetLayoutBtn");
+      const DEFAULT_ORDER = ["monthly", "comparison", "invoices", "expenses", "calendar_law", "zus_docs", "analytics"];
+      const DEFAULT_WIDTHS = {
+        monthly: dashGrid?.querySelector('[data-widget-id="comparison"]') ? "half" : "full",
+        comparison: "half",
+        invoices: "full",
+        expenses: "full",
+        calendar_law: "full",
+        zus_docs: "full",
+        analytics: "full",
+      };
+
+      let layoutEditing = false;
+      let draggedItem = null;
+      let dragAllowed = false;
+
+      function resizeAllCharts() {
+        if (typeof Chart !== "undefined") {
+          setTimeout(() => Object.values(Chart.instances).forEach((c) => c.resize()), 60);
+        }
+      }
+
+      function updateEditControls(item) {
+        const widthBtn = item.querySelector(".js-width-btn");
+        const hideBtn = item.querySelector(".js-hide-btn");
+        if (widthBtn) {
+          widthBtn.textContent = item.classList.contains("width-half") ? "Szerokość: ½" : "Szerokość: 1/1";
+        }
+        if (hideBtn) {
+          hideBtn.textContent = item.classList.contains("dash-hidden") ? "Pokaż" : "Ukryj";
+        }
+      }
+
+      function applyLayout(layout) {
+        if (!dashGrid) return;
+        const itemsById = {};
+        dashGrid.querySelectorAll(".dash-item").forEach((el) => {
+          itemsById[el.dataset.widgetId] = el;
+        });
+        const order = Array.isArray(layout?.order) ? layout.order : [];
+        order.forEach((id) => {
+          if (itemsById[id]) dashGrid.appendChild(itemsById[id]);
+        });
+
+        const hiddenSet = new Set(Array.isArray(layout?.hidden) ? layout.hidden : []);
+        const widths = layout?.widths || {};
+
+        Object.entries(itemsById).forEach(([id, el]) => {
+          el.classList.toggle("dash-hidden", hiddenSet.has(id));
+          const w = widths[id] || DEFAULT_WIDTHS[id] || "full";
+          el.classList.toggle("width-half", w === "half");
+          el.classList.toggle("width-full", w !== "half");
+          updateEditControls(el);
+        });
+        resizeAllCharts();
+      }
+
+      function collectLayout() {
+        const order = [];
+        const hidden = [];
+        const widths = {};
+        dashGrid.querySelectorAll(".dash-item").forEach((el) => {
+          const id = el.dataset.widgetId;
+          order.push(id);
+          if (el.classList.contains("dash-hidden")) hidden.push(id);
+          widths[id] = el.classList.contains("width-half") ? "half" : "full";
+        });
+        return { order, hidden, widths };
+      }
+
+      if (dashGrid && editLayoutBtn) {
+        dashGrid.querySelectorAll(".dash-item").forEach((item) => {
+          const bar = document.createElement("div");
+          bar.className = "dash-edit-bar";
+          bar.innerHTML = `
+            <span class="drag-handle" title="Przeciągnij, aby przestawić">⠿ ${item.dataset.label || item.dataset.widgetId}</span>
+            <div class="dash-edit-actions">
+              <button type="button" class="dash-mini-btn js-up-btn" title="Przesuń wyżej">↑</button>
+              <button type="button" class="dash-mini-btn js-down-btn" title="Przesuń niżej">↓</button>
+              <button type="button" class="dash-mini-btn js-width-btn">Szerokość</button>
+              <button type="button" class="dash-mini-btn js-hide-btn">Ukryj</button>
+            </div>
+          `;
+          item.prepend(bar);
+
+          const handle = bar.querySelector(".drag-handle");
+          handle.addEventListener("mousedown", () => { dragAllowed = true; });
+          document.addEventListener("mouseup", () => { dragAllowed = false; });
+
+          bar.querySelector(".js-up-btn").addEventListener("click", () => {
+            const prev = item.previousElementSibling;
+            if (prev) dashGrid.insertBefore(item, prev);
+          });
+          bar.querySelector(".js-down-btn").addEventListener("click", () => {
+            const next = item.nextElementSibling;
+            if (next) dashGrid.insertBefore(next, item);
+          });
+          bar.querySelector(".js-width-btn").addEventListener("click", () => {
+            const toHalf = !item.classList.contains("width-half");
+            item.classList.toggle("width-half", toHalf);
+            item.classList.toggle("width-full", !toHalf);
+            updateEditControls(item);
+            resizeAllCharts();
+          });
+          bar.querySelector(".js-hide-btn").addEventListener("click", () => {
+            item.classList.toggle("dash-hidden");
+            updateEditControls(item);
+          });
+
+          item.addEventListener("dragstart", (e) => {
+            if (!layoutEditing || !dragAllowed) {
+              e.preventDefault();
+              return;
+            }
+            draggedItem = item;
+            item.classList.add("is-dragging");
+            e.dataTransfer.effectAllowed = "move";
+          });
+          item.addEventListener("dragend", () => {
+            dragAllowed = false;
+            if (draggedItem) draggedItem.classList.remove("is-dragging");
+            draggedItem = null;
+            resizeAllCharts();
+          });
+          item.addEventListener("dragover", (e) => {
+            if (!layoutEditing || !draggedItem || draggedItem === item) return;
+            e.preventDefault();
+            const rect = item.getBoundingClientRect();
+            const before = (e.clientY - rect.top) < rect.height / 2;
+            dashGrid.insertBefore(draggedItem, before ? item : item.nextSibling);
+          });
+        });
+
+        const savedDataEl = document.getElementById("dashboard-layout-data");
+        const savedLayout = savedDataEl ? JSON.parse(savedDataEl.textContent) : {};
+        applyLayout(savedLayout);
+
+        editLayoutBtn.addEventListener("click", async () => {
+          if (!layoutEditing) {
+            layoutEditing = true;
+            document.body.classList.add("layout-editing");
+            dashGrid.querySelectorAll(".dash-item").forEach((el) => { el.draggable = true; });
+            editLayoutBtn.textContent = "✓ Zapisz układ";
+            editLayoutBtn.classList.add("layout-btn-active");
+            resetLayoutBtn.style.display = "inline-flex";
+            return;
+          }
+
+          // Save layout to user profile and exit edit mode
+          const payload = collectLayout();
+          const csrfToken = document.querySelector("[name=csrfmiddlewaretoken]")?.value || "";
+          editLayoutBtn.disabled = true;
+          editLayoutBtn.textContent = "Zapisuję...";
+          try {
+            const resp = await fetch("{% url 'save_dashboard_layout' %}", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "X-CSRFToken": csrfToken,
+              },
+              body: JSON.stringify(payload),
+            });
+            if (!resp.ok) throw new Error("save failed");
+          } catch (err) {
+            alert("Nie udało się zapisać układu w profilu. Spróbuj ponownie.");
+          } finally {
+            layoutEditing = false;
+            document.body.classList.remove("layout-editing");
+            dashGrid.querySelectorAll(".dash-item").forEach((el) => { el.draggable = false; });
+            editLayoutBtn.disabled = false;
+            editLayoutBtn.textContent = "✎ Edytuj układ";
+            editLayoutBtn.classList.remove("layout-btn-active");
+            resetLayoutBtn.style.display = "none";
+            resizeAllCharts();
+          }
+        });
+
+        resetLayoutBtn.addEventListener("click", () => {
+          applyLayout({ order: DEFAULT_ORDER, hidden: [], widths: DEFAULT_WIDTHS });
+        });
+      }
+    </script>
 </body>
 </html>

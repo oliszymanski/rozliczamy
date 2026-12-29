@@ -2,46 +2,378 @@
 <html lang="pl">
 <head>
   <meta charset="utf-8">
-  <title>Porównanie form — Rozliczamy</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Porównanie form opodatkowania — Rozliczamy</title>
   <style>
-    body { font-family: system-ui, sans-serif; max-width: 960px; margin: 2rem auto; padding: 0 1rem; color: #1f2937; }
-    table { width: 100%; border-collapse: collapse; margin: 1.5rem 0; }
-    th, td { border-bottom: 1px solid #e5e7eb; padding: 0.7rem; text-align: left; }
-    th { background: #f3f4f6; }
-    .best { background: #ecfdf5; font-weight: 600; }
-    a { color: #2563eb; text-decoration: none; font-weight: 600; }
+    :root {
+      --bg: #ffffff;
+      --surface: #f8fafc;
+      --card: #f9fafb;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --accent: #2563eb;
+      --best-bg: #ecfdf5;
+      --best-border: #10b981;
+      --best-text: #065f46;
+    }
+    body.dark-mode {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --accent: #38bdf8;
+      --best-bg: rgba(16, 185, 129, 0.14);
+      --best-border: rgba(16, 185, 129, 0.55);
+      --best-text: #6ee7b7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 1.5rem 1.25rem 3rem;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+    }
+    .topbar h1 { margin: 0; font-size: 1.4rem; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.5rem 0.9rem;
+      border-radius: 10px;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      text-decoration: none;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn:hover { border-color: var(--accent); color: var(--accent); }
+    .hero {
+      background: var(--best-bg);
+      border: 1px solid var(--best-border);
+      border-radius: 16px;
+      padding: 1.35rem 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+    .hero-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-bottom: 0.75rem;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      background: var(--best-border);
+      color: #fff;
+      margin-bottom: 0.35rem;
+    }
+    .badge-current {
+      background: var(--accent);
+      color: #fff;
+      margin-left: 0.35rem;
+    }
+    .hero h2 { margin: 0; font-size: 1.25rem; color: var(--text); }
+    .why-list {
+      margin: 0.65rem 0 0;
+      padding-left: 1.2rem;
+      font-size: 0.92rem;
+    }
+    .why-list li { margin-bottom: 0.35rem; }
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 0.9rem;
+      margin-bottom: 1.5rem;
+    }
+    .kpi-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1rem 1.15rem;
+    }
+    .kpi-card span { font-size: 0.78rem; color: var(--muted); display: block; }
+    .kpi-card strong { font-size: 1.25rem; }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.25rem 1.35rem;
+      margin-bottom: 1.5rem;
+      overflow-x: auto;
+    }
+    .panel h3 { margin: 0 0 1rem; font-size: 1.05rem; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    th, td {
+      padding: 0.65rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+    }
+    th.num, td.num { text-align: right; white-space: nowrap; }
+    tr.section-sep td {
+      background: var(--surface);
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      font-weight: 700;
+      padding-top: 0.45rem;
+      padding-bottom: 0.45rem;
+    }
+    .best-col { background: var(--best-bg); font-weight: 600; }
+    .muted { color: var(--muted); font-size: 0.8rem; }
+    .pos { color: #10b981; font-weight: 700; }
+    .neg { color: #ef4444; font-weight: 600; }
+    .chart-wrap { position: relative; height: 290px; width: 100%; }
   </style>
 </head>
 <body>
-  <h1>Porównanie form opodatkowania ({{ profile.tax_year }})</h1>
-  <p>Przychód netto: <strong>{{ total_revenue|floatformat:2 }} PLN</strong> | Koszty KUP: <strong>{{ total_costs|floatformat:2 }} PLN</strong></p>
-  <p>Najkorzystniejsza opcja na tych danych: <strong>{{ best_name }}</strong></p>
+  <div class="topbar">
+    <div>
+      <h1>Porównanie form opodatkowania ({{ profile.tax_year }})</h1>
+      <div class="muted">Pełna symulacja roczna na podstawie Twoich faktur i kosztów</div>
+    </div>
+    <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
+      <a href="{% url 'export_csv' 'comparison' %}?year={{ profile.tax_year }}" class="btn">↓ Eksportuj CSV</a>
+      <a href="{% url 'dashboard' %}?year={{ profile.tax_year }}" class="btn">← Wróć do panelu</a>
+    </div>
+  </div>
 
-  <table>
-    <thead>
-      <tr>
-        <th>Forma</th>
-        <th>PIT / Ryczałt</th>
-        <th>Zdrowotna (rok)</th>
-        <th>ZUS społ. (rok)</th>
-        <th>Łączne daniny</th>
-        <th>Zostaje w kieszeni</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for c in comparisons %}
-        <tr class="{% if c.name == best_name %}best{% endif %}">
-          <td>{{ c.name }}</td>
-          <td>{{ c.tax|floatformat:2 }} PLN</td>
-          <td>{{ c.health|floatformat:2 }} PLN</td>
-          <td>{{ c.zus|floatformat:2 }} PLN</td>
-          <td>{{ c.total_burden|floatformat:2 }} PLN</td>
-          <td>{{ c.net_left|floatformat:2 }} PLN</td>
-        </tr>
+  <section class="hero">
+    <div class="hero-top">
+      <div>
+        <span class="badge">Najbardziej opłacalna</span>
+        <h2>{{ best.name }}</h2>
+      </div>
+      {% if current_form and not best.is_current and total_revenue > 0 %}
+        <div style="text-align:right;">
+          <div class="muted">Potencjalna oszczędność vs obecna forma</div>
+          <div class="pos" style="font-size:1.3rem;">+{{ savings_vs_current|floatformat:2 }} zł / rok</div>
+          <div class="muted">(ok. {{ savings_vs_current_monthly|floatformat:2 }} zł / m-c)</div>
+        </div>
+      {% elif best.is_current and total_revenue > 0 %}
+        <div class="pos" style="font-size:0.95rem;">✓ Już korzystasz z najkorzystniejszej formy</div>
+      {% endif %}
+    </div>
+    <strong style="font-size:0.9rem;">Dlaczego?</strong>
+    <ul class="why-list">
+      {% for reason in why_reasons %}
+        <li>{{ reason }}</li>
       {% endfor %}
-    </tbody>
-  </table>
+    </ul>
+  </section>
 
-  <a href="{% url 'dashboard' %}">← Wróć do panelu</a>
+  <div class="kpi-row">
+    <div class="kpi-card">
+      <span>Przychód netto (rok)</span>
+      <strong>{{ total_revenue|floatformat:2 }} zł</strong>
+    </div>
+    <div class="kpi-card">
+      <span>Koszty KUP (rok)</span>
+      <strong>{{ total_costs|floatformat:2 }} zł</strong>
+      <span class="muted">({{ cost_ratio }}% przychodu)</span>
+    </div>
+    <div class="kpi-card">
+      <span>Zostaje netto (najlepsza)</span>
+      <strong class="pos">{{ best.net_left|floatformat:2 }} zł</strong>
+      <span class="muted">~{{ best.net_left_monthly|floatformat:2 }} zł / m-c</span>
+    </div>
+    <div class="kpi-card">
+      <span>Efektywne obciążenie (najlepsza)</span>
+      <strong>{{ best.effective_rate }}%</strong>
+      <span class="muted">ZUS + zdrowotna + podatek</span>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h3>Zestawienie krok po kroku (rok {{ profile.tax_year }})</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Pozycja</th>
+          {% for c in comparisons %}
+            <th class="num {% if c.is_best %}best-col{% endif %}">
+              {{ c.short_name }}
+              {% if c.is_current %}<span class="badge badge-current">Obecna</span>{% endif %}
+              {% if c.is_best %}<div class="pos" style="font-size:0.72rem;">★ Najlepsza</div>{% endif %}
+            </th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="section-sep"><td colspan="4">1. Odliczenia i podstawa opodatkowania</td></tr>
+        <tr>
+          <td>Przychód netto</td>
+          {% for c in comparisons %}
+            <td class="num {% if c.is_best %}best-col{% endif %}">{{ total_revenue|floatformat:2 }} zł</td>
+          {% endfor %}
+        </tr>
+        <tr>
+          <td>Odliczone koszty KUP</td>
+          {% for c in comparisons %}
+            <td class="num {% if c.is_best %}best-col{% endif %}">
+              {% if c.costs_ignored %}
+                <span class="muted">0,00 zł (brak odliczenia)</span>
+              {% else %}
+                −{{ c.costs_used|floatformat:2 }} zł
+              {% endif %}
+            </td>
+          {% endfor %}
+        </tr>
+        <tr>
+          <td>ZUS społeczny (odliczony)</td>
+          {% for c in comparisons %}
+            <td class="num {% if c.is_best %}best-col{% endif %}">−{{ c.zus|floatformat:2 }} zł</td>
+          {% endfor %}
+        </tr>
+        <tr>
+          <td>Odliczenie składki zdrowotnej</td>
+          {% for c in comparisons %}
+            <td class="num {% if c.is_best %}best-col{% endif %}">
+              {% if c.health_deducted > 0 %}−{{ c.health_deducted|floatformat:2 }} zł{% else %}0,00 zł{% endif %}
+            </td>
+          {% endfor %}
+        </tr>
+        <tr>
+          <td><strong>Podstawa opodatkowania</strong></td>
+          {% for c in comparisons %}
+            <td class="num {% if c.is_best %}best-col{% endif %}"><strong>{{ c.tax_base|floatformat:2 }} zł</strong></td>
+          {% endfor %}
+        </tr>
+
+        <tr class="section-sep"><td colspan="4">2. Podatki i składki (rocznie)</td></tr>
+        <tr>
+          <td>Podatek dochodowy (PIT / ryczałt)</td>
+          {% for c in comparisons %}
+            <td class="num {% if c.is_best %}best-col{% endif %}">{{ c.tax|floatformat:2 }} zł</td>
+          {% endfor %}
+        </tr>
+        <tr>
+          <td>Składka zdrowotna</td>
+          {% for c in comparisons %}
+            <td class="num {% if c.is_best %}best-col{% endif %}">{{ c.health|floatformat:2 }} zł</td>
+          {% endfor %}
+        </tr>
+        <tr>
+          <td>ZUS społeczny</td>
+          {% for c in comparisons %}
+            <td class="num {% if c.is_best %}best-col{% endif %}">{{ c.zus|floatformat:2 }} zł</td>
+          {% endfor %}
+        </tr>
+        <tr>
+          <td><strong>Daniny łącznie</strong></td>
+          {% for c in comparisons %}
+            <td class="num {% if c.is_best %}best-col{% endif %}"><strong>{{ c.total_burden|floatformat:2 }} zł</strong></td>
+          {% endfor %}
+        </tr>
+        <tr>
+          <td>Efektywna stawka danin (% przychodu)</td>
+          {% for c in comparisons %}
+            <td class="num {% if c.is_best %}best-col{% endif %}">{{ c.effective_rate }}%</td>
+          {% endfor %}
+        </tr>
+
+        <tr class="section-sep"><td colspan="4">3. Wynik netto ("na rękę")</td></tr>
+        <tr>
+          <td><strong>Zostaje netto / rok</strong></td>
+          {% for c in comparisons %}
+            <td class="num {% if c.is_best %}best-col pos{% endif %}"><strong>{{ c.net_left|floatformat:2 }} zł</strong></td>
+          {% endfor %}
+        </tr>
+        <tr>
+          <td>Zostaje netto / miesiąc</td>
+          {% for c in comparisons %}
+            <td class="num {% if c.is_best %}best-col{% endif %}">{{ c.net_left_monthly|floatformat:2 }} zł</td>
+          {% endfor %}
+        </tr>
+        <tr>
+          <td>Różnica względem najlepszej formy</td>
+          {% for c in comparisons %}
+            <td class="num {% if c.is_best %}best-col{% endif %}">
+              {% if c.is_best %}
+                <span class="pos">0,00 zł (lider)</span>
+              {% else %}
+                <span class="neg">−{{ c.diff_vs_best|floatformat:2 }} zł/rok</span>
+                <div class="muted">(−{{ c.diff_vs_best_monthly|floatformat:2 }} zł/m-c)</div>
+              {% endif %}
+            </td>
+          {% endfor %}
+        </tr>
+        <tr>
+          <td>Zasada / próg</td>
+          {% for c in comparisons %}
+            <td class="muted {% if c.is_best %}best-col{% endif %}">{{ c.rule_note }}</td>
+          {% endfor %}
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="panel">
+    <h3>Porównanie wizualne: co zostaje vs daniny (PLN / rok)</h3>
+    <div class="chart-wrap">
+      <canvas id="compareChart"></canvas>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+  <script>
+    if (localStorage.getItem("rozliczamy-theme") === "dark") {
+      document.body.classList.add("dark-mode");
+    }
+    const isDark = document.body.classList.contains("dark-mode");
+    const textColor = isDark ? "#cbd5e1" : "#334155";
+    const gridColor = isDark ? "rgba(148, 163, 184, 0.14)" : "rgba(15, 23, 42, 0.08)";
+    const data = {{ compare_chart_json|safe }};
+
+    new Chart(document.getElementById("compareChart"), {
+      type: "bar",
+      data: {
+        labels: data.labels,
+        datasets: [
+          { label: "Zostaje netto", data: data.net_left, backgroundColor: "rgba(16, 185, 129, 0.85)", borderRadius: 5 },
+          { label: "Podatek", data: data.tax, backgroundColor: "rgba(239, 68, 68, 0.78)", borderRadius: 5 },
+          { label: "Zdrowotna", data: data.health, backgroundColor: "rgba(245, 158, 11, 0.82)", borderRadius: 5 },
+          { label: "ZUS społ.", data: data.zus, backgroundColor: "rgba(100, 116, 139, 0.78)", borderRadius: 5 },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { position: "bottom", labels: { color: textColor } } },
+        scales: {
+          x: { ticks: { color: textColor }, grid: { color: gridColor } },
+          y: { beginAtZero: true, ticks: { color: textColor }, grid: { color: gridColor } },
+        },
+      },
+    });
+  </script>
 </body>
 </html>

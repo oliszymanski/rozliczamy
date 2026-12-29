@@ -8,9 +8,15 @@ import time
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
+import hashlib
+import os
+from cryptography.hazmat.primitives import padding as sym_padding
+from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import padding
+
 
 KSEF_BASE_URLS = {
     "test": "https://api-test.ksef.mf.gov.pl/v2",
@@ -256,3 +262,152 @@ def sync_all_invoices(env: str, nip: str, ksef_token: str) -> tuple[list[dict], 
     issued = fetch_invoices_metadata(env, access_token, subject_type="Subject1")
     received = fetch_invoices_metadata(env, access_token, subject_type="Subject2")
     return issued, received
+
+
+
+def _get_public_key_for_usage(base_url: str, usage: str):
+    """Fetches KSeF's current RSA public key matching the requested usage."""
+    certs = _request_json(f"{base_url}/security/public-key-certificates")
+    if not isinstance(certs, list):
+        raise KsefError("Nieoczekiwany format listy certyfikatów KSeF.")
+
+    selected = None
+    for entry in certs:
+        usages = entry.get("usage") or []
+        if usage in usages:
+            selected = entry
+            break
+    if not selected and certs:
+        selected = certs[0]
+    if not selected or not selected.get("certificate"):
+        raise KsefError(f"Nie znaleziono certyfikatu publicznego KSeF dla użycia {usage}.")
+
+    cert_der = base64.b64decode(selected["certificate"])
+    cert = x509.load_der_x509_certificate(cert_der)
+    return cert.public_key()
+
+
+def _get_token_encryption_key(base_url: str):
+    return _get_public_key_for_usage(base_url, "KsefTokenEncryption")
+
+
+
+def _encrypt_aes_cbc(plaintext: bytes, key: bytes, iv: bytes) -> bytes:
+    padder = sym_padding.PKCS7(128).padder()
+    padded = padder.update(plaintext) + padder.finalize()
+    encryptor = Cipher(algorithms.AES(key), modes.CBC(iv)).encryptor()
+    return encryptor.update(padded) + encryptor.finalize()
+
+
+def send_invoice_xml(
+    env: str,
+    nip: str,
+    ksef_token: str,
+    invoice_xml: str,
+) -> str:
+    """
+    Sends an FA(3) XML invoice via KSeF 2.0 interactive (online) session:
+    1. Authenticate with token -> accessToken
+    2. Generate AES-256 key + IV, RSA-OAEP encrypt key with SymmetricKeyEncryption cert
+    3. POST /sessions/online
+    4. AES-256-CBC encrypt XML, POST /sessions/online/{sessionRef}/invoices
+    5. POST /sessions/online/{sessionRef}/close
+    6. Poll GET /sessions/{sessionRef}/invoices/{invRef} until ksefNumber is assigned
+    """
+    base = _base_url(env)
+    access_token = authenticate_ksef_token(env=env, nip=nip, ksef_token=ksef_token)
+
+    aes_key = os.urandom(32)
+    iv = os.urandom(16)
+    sym_pub_key = _get_public_key_for_usage(base, "SymmetricKeyEncryption")
+    encrypted_key = sym_pub_key.encrypt(
+        aes_key,
+        padding.OAEP(
+            mgf=padding.MGF1(algorithm=hashes.SHA256()),
+            algorithm=hashes.SHA256(),
+            label=None,
+        ),
+    )
+
+    # Open online session
+    open_resp = _request_json(
+        f"{base}/sessions/online",
+        method="POST",
+        bearer_token=access_token,
+        payload={
+            "formCode": {
+                "systemCode": "FA (3)",
+                "schemaVersion": "1-0E",
+                "value": "FA",
+            },
+            "encryption": {
+                "encryptedSymmetricKey": base64.b64encode(encrypted_key).decode("ascii"),
+                "initializationVector": base64.b64encode(iv).decode("ascii"),
+            },
+        },
+    )
+    session_ref = open_resp.get("referenceNumber")
+    if not session_ref:
+        raise KsefError("KSeF nie zwrócił referenceNumber przy otwieraniu sesji online.")
+
+    # Encrypt and submit invoice
+    plain_bytes = invoice_xml.encode("utf-8")
+    enc_bytes = _encrypt_aes_cbc(plain_bytes, aes_key, iv)
+
+    plain_hash = base64.b64encode(hashlib.sha256(plain_bytes).digest()).decode("ascii")
+    enc_hash = base64.b64encode(hashlib.sha256(enc_bytes).digest()).decode("ascii")
+
+    inv_ref = None
+    try:
+        send_resp = _request_json(
+            f"{base}/sessions/online/{session_ref}/invoices",
+            method="POST",
+            bearer_token=access_token,
+            payload={
+                "invoiceHash": plain_hash,
+                "invoiceSize": len(plain_bytes),
+                "encryptedInvoiceHash": enc_hash,
+                "encryptedInvoiceSize": len(enc_bytes),
+                "encryptedInvoiceContent": base64.b64encode(enc_bytes).decode("ascii"),
+            },
+            timeout=25,
+        )
+        inv_ref = send_resp.get("referenceNumber")
+        if not inv_ref:
+            raise KsefError("KSeF nie zwrócił referenceNumber wysłanej faktury.")
+    finally:
+        # Always attempt to close the online session
+        try:
+            _request_json(
+                f"{base}/sessions/online/{session_ref}/close",
+                method="POST",
+                bearer_token=access_token,
+            )
+        except KsefError:
+            pass
+
+    # Poll until KSeF assigns a ksefNumber (or rejects)
+    last_desc = "Oczekiwanie na przetworzenie faktury przez KSeF."
+    for _ in range(15):
+        status_resp = _request_json(
+            f"{base}/sessions/{session_ref}/invoices/{inv_ref}",
+            bearer_token=access_token,
+        )
+        status_obj = status_resp.get("status") or {}
+        code = status_obj.get("code")
+        ksef_number = (status_resp.get("ksefNumber") or "").strip()
+
+        if code == 200 and ksef_number:
+            return ksef_number
+        if code and code >= 400:
+            desc = status_obj.get("description") or "Błąd walidacji faktury"
+            details = status_obj.get("details") or []
+            detail_str = f" ({'; '.join(str(d) for d in details)})" if details else ""
+            raise KsefError(f"KSeF odrzucił fakturę ({code}): {desc}{detail_str}")
+
+        last_desc = status_obj.get("description") or last_desc
+        time.sleep(1.5)
+
+    raise KsefError(
+        f"Faktura została wysłana (ref: {inv_ref}), ale KSeF jeszcze jej nie zatwierdził: {last_desc}"
+    )
