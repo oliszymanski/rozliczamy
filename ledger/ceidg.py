@@ -9,6 +9,16 @@ from urllib.request import Request, urlopen
 
 from django.conf import settings
 
+import os
+from django.conf import settings
+
+# inside fetch_company_by_nip(), replace the token lookup with:
+token = (getattr(settings, "CEIDG_API_TOKEN", "") or os.getenv("CEIDG_API_TOKEN", "")).strip()
+if not token:
+    raise CeidgError(
+        "Brak skonfigurowanego tokenu CEIDG_API_TOKEN w ustawieniach środowiska."
+    )
+
 CEIDG_FIRMY_URL = "https://dane.biznes.gov.pl/api/ceidg/v3/firmy"
 
 

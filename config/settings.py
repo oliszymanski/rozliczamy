@@ -1,9 +1,12 @@
 import os
 from pathlib import Path
 
-CEIDG_API_TOKEN = os.getenv("CEIDG_API_TOKEN", "")
+from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+load_dotenv(BASE_DIR / ".env")
+CEIDG_API_TOKEN = os.getenv("CEIDG_API_TOKEN", "").strip()
 
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
